@@ -160,7 +160,7 @@ export function interpretWithRules(command: string): Intent {
       targetStatus: target,
       expectedOutput: "confirmation",
       missingInformation: missing,
-      requiredPermissions: ["orders:write"],
+      requiredPermissions: ["orders:update"],
       riskLevel: target === "cancelled" || target === "failed" ? "high" : "medium",
       confidence: missing.length ? 0.5 : 0.9,
     })
@@ -186,7 +186,7 @@ export function interpretWithRules(command: string): Intent {
       targetStatus: target,
       expectedOutput: "confirmation",
       missingInformation: missing,
-      requiredPermissions: ["tickets:write"],
+      requiredPermissions: ["tickets:update"],
       riskLevel: target === "closed" ? "medium" : "low",
       confidence: missing.length ? 0.5 : 0.9,
     })
@@ -235,7 +235,7 @@ export function interpretWithRules(command: string): Intent {
       additionalOperations: wantsExport ? ["export"] : [],
       filters: { dateRange: { preset: period, from: null, to: null } },
       expectedOutput: "report",
-      requiredPermissions: wantsExport ? ["reports:create", "data:export", "orders:read"] : ["reports:create"],
+      requiredPermissions: wantsExport ? ["reports:generate", "data:export", "orders:read"] : ["reports:generate"],
       riskLevel: "low",
       confidence: 0.9,
     })
