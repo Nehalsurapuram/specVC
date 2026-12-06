@@ -19,7 +19,7 @@ export const PAGES = {
   customers: { path: "/customers", title: "Customers", params: ["q", "segment", "status", "tickets", "sort", "page", "size", "open", "selected"] },
   orders: { path: "/orders", title: "Orders", params: ["q", "status", "channel", "customer", "from", "to", "sort", "page", "size", "open", "selected"] },
   inventory: { path: "/inventory", title: "Inventory", params: ["q", "category", "stock", "tab", "sort", "page", "size", "open", "selected"] },
-  tickets: { path: "/tickets", title: "Support Tickets", params: ["q", "status", "priority", "customer", "sort", "page", "size", "open", "selected"] },
+  tickets: { path: "/tickets", title: "Support Tickets", params: ["q", "status", "priority", "customer", "from", "to", "sort", "page", "size", "open", "selected"] },
   reports: { path: "/reports", title: "Reports", params: ["report"] },
   history: { path: "/history", title: "Execution History", params: ["q", "status", "from", "to", "run", "page"] },
   audit: { path: "/audit", title: "Audit Logs", params: ["q", "status", "action", "user", "workflow", "source", "from", "to", "page"] },
