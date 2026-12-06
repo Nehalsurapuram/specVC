@@ -6,11 +6,17 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "vercel-build": "npm run db:setup && next build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "images": "node scripts/build-images.mjs",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx scripts/db.ts migrate",
+    "db:seed": "tsx scripts/db.ts seed",
+    "db:setup": "tsx scripts/db.ts setup",
+    "db:reseed": "tsx scripts/db.ts reseed",
+    "db:reset": "tsx scripts/db.ts reset",
     "format": "prettier --write \"**/*.{ts,tsx}\""
   },
   "dependencies": {
@@ -69,5 +75,9 @@
     "prettier-plugin-tailwindcss": "^0.8.1",
     "tsx": "^4.23.15",
     "vitest": "^5.0.5"
+  },
+  "description": "Intent-based web navigation: natural-language objectives become secure, executable application workflows.",
+  "engines": {
+    "node": ">=20.19"
   }
 }

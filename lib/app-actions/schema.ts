@@ -12,7 +12,7 @@ import { z } from "zod"
  */
 
 export const PAGES = {
-  overview: { path: "/", title: "Overview", params: ["range"] },
+  overview: { path: "/overview", title: "Overview", params: ["range"] },
   studio: { path: "/studio", title: "Intent Studio", params: ["prompt", "run"] },
   workflows: { path: "/workflows", title: "Workflows", params: [] },
   transactions: { path: "/transactions", title: "Transactions", params: ["q", "status", "method", "from", "to", "sort", "page", "size"] },

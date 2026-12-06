@@ -38,7 +38,7 @@ ehthumbs.db
 Thumbs.db
 
 # Logs
-logs/
+/logs/
 *.log
 
 # Runtime data
@@ -120,6 +120,10 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
+
+# embedded development database
+.data/
 
 # vercel
 .vercel

@@ -56,6 +56,9 @@ export async function openDatabase(options: { url?: string; dataDir?: string } =
     return { db: drizzle({ client: pool, schema }) as unknown as Database, kind, close: () => pool.end() }
   }
 
+  if (process.env.VERCEL && !options.dataDir) {
+    throw new Error("DATABASE_URL is not set. On Vercel, connect a Neon (or other PostgreSQL) database and set DATABASE_URL; the embedded database is for local development only.")
+  }
   const { PGlite } = await import("@electric-sql/pglite")
   const { drizzle } = await import("drizzle-orm/pglite")
   const dataDir = options.dataDir ?? process.env.PGLITE_DATA_DIR ?? path.join(process.cwd(), ".data", "pglite")
