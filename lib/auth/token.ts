@@ -15,7 +15,8 @@ const DEV_SECRET = "webintentos-development-secret-do-not-use-in-production"
 function secretKey(): Uint8Array {
   const secret = process.env.AUTH_SECRET
   if (secret && secret.length >= 32) return new TextEncoder().encode(secret)
-  if (process.env.NODE_ENV === "production" && process.env.VERCEL) {
+  // Any production server, hosted or local: the development secret is public, so tokens signed with it could be forged.
+  if (process.env.NODE_ENV === "production") {
     throw new Error("AUTH_SECRET must be set to at least 32 characters in production.")
   }
   return new TextEncoder().encode(secret && secret.length > 0 ? secret.padEnd(32, "·") : DEV_SECRET)

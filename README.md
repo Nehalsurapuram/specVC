@@ -23,7 +23,7 @@ Seeded accounts can also sign in with a password: `admin@webintentos.example`, `
 | Command | What it does |
 |---|---|
 | `npm run dev` | Development server |
-| `npm run build` / `npm start` | Production build and server |
+| `npm run build` / `npm start` | Production build and server (`npm start` needs `AUTH_SECRET`, see [docs/deploying.md](docs/deploying.md)) |
 | `npm run lint` / `npm run typecheck` | ESLint, TypeScript |
 | `npm test` | Vitest: planner, engine scenarios, permissions, recovery (in-memory PGlite) |
 | `npm run db:setup` | Migrate and seed the database in `DATABASE_URL` (or the embedded one) |

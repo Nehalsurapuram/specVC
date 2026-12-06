@@ -1,7 +1,7 @@
 "use client"
 
 import { useQuery } from "@tanstack/react-query"
-import { ArrowUpIcon, CheckIcon, HistoryIcon, Loader2Icon, PlayIcon, RotateCcwIcon, RotateCwIcon, ShieldAlertIcon, ShieldCheckIcon, SquareIcon, XIcon } from "lucide-react"
+import { ArrowUpIcon, CheckIcon, CornerDownRightIcon, HistoryIcon, Loader2Icon, PlayIcon, RotateCcwIcon, RotateCwIcon, ShieldAlertIcon, ShieldCheckIcon, SquareIcon, XIcon } from "lucide-react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
@@ -40,6 +40,10 @@ function Composer() {
   const setAutoApply = useRunStore((state) => state.setAutoApply)
   const busy = phase === "interpreting" || phase === "streaming"
   const ref = useRef<HTMLTextAreaElement>(null)
+  // The run on screen is the context for a follow-up ("export them", "cancel the first one") until the user detaches it.
+  const previous = useRunStore((state) => (state.workflow && state.status === "completed" ? state.workflow : null))
+  const [detachedFrom, setDetachedFrom] = useState<string | null>(null)
+  const context = previous && previous.id !== detachedFrom ? previous : null
 
   // A new ?prompt= (from ⌘K or a quick command) replaces the text, without an effect.
   const prompt = params.get("prompt")
@@ -52,7 +56,7 @@ function Composer() {
   const submit = () => {
     const text = command.trim()
     if (!text || busy) return
-    void start(text, { simulateFailure: simulate })
+    void start(text, { simulateFailure: simulate, contextWorkflowId: context?.id ?? null })
   }
 
   return (
@@ -72,6 +76,17 @@ function Composer() {
           <Label htmlFor="intent-command" className="sr-only">
             Objective
           </Label>
+          {context && (
+            <div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
+              <CornerDownRightIcon className="size-3.5 shrink-0" aria-hidden />
+              <span className="min-w-0 truncate">
+                Follow-up to <span className="text-foreground">{context.objective}</span>. Commands like “export them” or “cancel the first one” use its results.
+              </span>
+              <Button type="button" variant="ghost" size="xs" onClick={() => setDetachedFrom(context.id)}>
+                Start fresh
+              </Button>
+            </div>
+          )}
           <Textarea
             id="intent-command"
             ref={ref}
@@ -84,7 +99,7 @@ function Composer() {
                 submit()
               }
             }}
-            placeholder="For example: Show pending orders and export them as CSV"
+            placeholder={context ? "Ask a follow-up, e.g. “Export them as CSV” or “Only the last 30 days”" : "For example: Show pending orders and export them as CSV"}
             className="min-h-24 resize-none pe-14 text-base"
             disabled={busy}
           />
@@ -149,6 +164,14 @@ function Interpretation({ workflow }: { workflow: WorkflowView }) {
       <CardHeader>
         <CardTitle>Interpretation</CardTitle>
         <CardDescription>&ldquo;{workflow.command}&rdquo;</CardDescription>
+        {intent.followUp && (
+          <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
+            <CornerDownRightIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+            <span>
+              {intent.followUp.note} Interpreted as <span className="text-foreground">&ldquo;{intent.followUp.resolvedCommand}&rdquo;</span>.
+            </span>
+          </p>
+        )}
         <CardAction>
           <StatusBadge tone="muted" dot={false}>
             {workflow.interpreter === "rules" ? "Rule interpreter" : workflow.interpreter.replace(/^llm:/, "Model: ")}

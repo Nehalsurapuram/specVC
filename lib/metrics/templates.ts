@@ -21,6 +21,17 @@ export interface TemplateRunStats {
   averageDurationMs: number | null
   fastestMs: number | null
   slowestMs: number | null
+  /**
+   * Measured user interactions per completed run: the command itself, plus
+   * every approval decision, user retry and resume recorded for the run.
+   */
+  averageInteractions: number | null
+  /** Tool executions per completed run (every attempt of every step, so retries count). */
+  averageBackendActions: number | null
+  /** Steps that failed, were retried automatically and then completed. */
+  recoveredSteps: number
+  /** Completed runs that had failed and were finished after a user retry. */
+  recoveredRuns: number
 }
 
 export interface TemplateSummary {
@@ -55,10 +66,26 @@ async function runStats(db: Database, patterns: string[], command: string | null
       average: sql<number | null>`avg(${t.workflows.durationMs})::float`,
       fastest: sql<number | null>`min(${t.workflows.durationMs})`,
       slowest: sql<number | null>`max(${t.workflows.durationMs})`,
+      // Correlated subqueries are written with explicit aliases: Drizzle leaves column names unqualified in a one-table select.
+      interactions: sql<number | null>`avg(1
+        + (select count(*) from confirmations c where c.workflow_id = workflows.id and c.decided_at is not null)
+        + (select count(*) from audit_logs a where a.workflow_id = workflows.id and a.action in ('workflow.retry_requested', 'workflow.paused')))::float`,
+      backend: sql<number | null>`avg((select coalesce(sum(s.attempts), 0) from workflow_steps s where s.workflow_id = workflows.id))::float`,
+      recoveredSteps: sql<number>`coalesce(sum((select count(*) from workflow_steps s where s.workflow_id = workflows.id and s.attempts > 1 and s.status = 'completed')), 0)::int`,
+      recoveredRuns: sql<number>`(count(*) filter (where exists (select 1 from audit_logs a where a.workflow_id = workflows.id and a.action = 'workflow.retry_requested')))::int`,
     })
     .from(t.workflows)
     .where(and(eq(t.workflows.status, "completed"), sql`${t.workflows.durationMs} is not null`, scopeUserId ? eq(t.workflows.userId, scopeUserId) : undefined, match))
-  return { completedRuns: row?.runs ?? 0, averageDurationMs: row?.average ?? null, fastestMs: row?.fastest ?? null, slowestMs: row?.slowest ?? null }
+  return {
+    completedRuns: row?.runs ?? 0,
+    averageDurationMs: row?.average ?? null,
+    fastestMs: row?.fastest ?? null,
+    slowestMs: row?.slowest ?? null,
+    averageInteractions: row?.interactions ?? null,
+    averageBackendActions: row?.backend ?? null,
+    recoveredSteps: row?.recoveredSteps ?? 0,
+    recoveredRuns: row?.recoveredRuns ?? 0,
+  }
 }
 
 /** ILIKE pattern for an exact objective: escapes the LIKE wildcards. */

@@ -22,8 +22,12 @@ On Vercel the embedded PGlite database is disabled: without `DATABASE_URL` the s
 npm ci
 npm run db:setup   # with DATABASE_URL set
 npm run build
+# Required: a production server will not sign or accept sessions without it.
+$env:AUTH_SECRET = node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 npm start
 ```
+
+This applies to `npm start` on your own machine too; put `AUTH_SECRET` in `.env.local` to keep it.
 
 Any PostgreSQL 14+ works (`DATABASE_DRIVER=postgres` uses node-postgres; Neon URLs use the Neon serverless driver). `DB_AUTO_SETUP=true` migrates and seeds on first request instead of with `db:setup`.
 
