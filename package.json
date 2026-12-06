@@ -1,19 +1,16 @@
 {
-  "name": "chronicle",
-  "version": "3.0.0",
+  "name": "webintentos",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "build:demo": "DEMO_BUILD=1 next build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "kit:check": "node scripts/kit-sync.mjs --check",
     "images": "node scripts/build-images.mjs",
-    "serve:demo": "node scripts/serve-demo.mjs",
     "format": "prettier --write \"**/*.{ts,tsx}\""
   },
   "dependencies": {
@@ -56,6 +53,5 @@
     "prettier": "^3.9.10",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "vitest": "^5.0.5"
-  },
-  "packageManager": "pnpm@10.33.2"
+  }
 }
