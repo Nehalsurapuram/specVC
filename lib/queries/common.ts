@@ -57,7 +57,7 @@ export function dateBound(query: ParsedListQuery, key: "from" | "to"): Date | un
 
 /** `%term%` with LIKE wildcards escaped. */
 export function likeTerm(search: string): string {
-  return `%${search.trim().replace(/[\%_]/g, (match) => `\${match}`)}%`
+  return `%${search.trim().replace(/[\\%_]/g, (match) => `\\${match}`)}%`
 }
 
 export function orderBy(query: ParsedListQuery, columns: Record<string, AnyPgColumn | SQL>, fallback: (SQL | AnyPgColumn)[]): (SQL | AnyPgColumn)[] {

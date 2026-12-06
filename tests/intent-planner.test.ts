@@ -132,3 +132,10 @@ describe("prompt injection screening", () => {
     expect(normalizeCommand("x".repeat(900))).toHaveLength(500)
   })
 })
+
+describe("search terms", () => {
+  it("escapes LIKE wildcards", async () => {
+    const { likeTerm } = await import("@/lib/queries/common")
+    expect(likeTerm(" 50%_off\x ")).toBe("%50\%\_off\\x%")
+  })
+})

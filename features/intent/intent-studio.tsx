@@ -41,10 +41,13 @@ function Composer() {
   const busy = phase === "interpreting" || phase === "streaming"
   const ref = useRef<HTMLTextAreaElement>(null)
 
-  useEffect(() => {
-    const prompt = params.get("prompt")
+  // A new ?prompt= (from ⌘K or a quick command) replaces the text, without an effect.
+  const prompt = params.get("prompt")
+  const [seenPrompt, setSeenPrompt] = useState(prompt)
+  if (prompt !== seenPrompt) {
+    setSeenPrompt(prompt)
     if (prompt) setCommand(prompt)
-  }, [params])
+  }
 
   const submit = () => {
     const text = command.trim()

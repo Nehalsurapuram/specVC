@@ -41,7 +41,7 @@ export const roles = pgTable(
     rank: integer("rank").notNull(),
     createdAt: createdAt(),
   },
-  (t) => [check("roles_id_check", oneOf("id", ROLE_IDS))]
+  () => [check("roles_id_check", oneOf("id", ROLE_IDS))]
 )
 
 export const permissions = pgTable("permissions", {
