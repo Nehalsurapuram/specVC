@@ -23,7 +23,7 @@ import type { ShellUser } from "@/kit/shell/types"
 import { postJson } from "@/lib/client/fetch"
 
 /** Signs out on the server (clears the HttpOnly cookie, writes the audit trail), then leaves the app. */
-function useSignOut() {
+export function useSignOut() {
   const [pending, setPending] = useState(false)
   return {
     pending,

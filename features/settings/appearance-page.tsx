@@ -203,7 +203,7 @@ export function AppearanceSettingsPage() {
               toast.add({
                 type: "success",
                 title: "Appearance reset",
-                description: "Back to Chronicle's defaults.",
+                description: "Back to the default look.",
               })
             }}
           >

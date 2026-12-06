@@ -4,7 +4,6 @@ import "@xyflow/react/dist/style.css"
 
 import { Background, Controls, Handle, Position, ReactFlow, type Edge, type Node, type NodeProps } from "@xyflow/react"
 import { LockIcon, ShieldAlertIcon } from "lucide-react"
-import { useTheme } from "next-themes"
 import { useMemo } from "react"
 
 import { StatusBadge } from "@/kit/ui-patterns/status-badge"
@@ -102,7 +101,6 @@ function layout(steps: PlanStep[]): Map<string, { x: number; y: number }> {
 }
 
 export function WorkflowGraph({ workflow, live, className }: { workflow: WorkflowView; live: Record<string, LiveStep>; className?: string }) {
-  const { resolvedTheme } = useTheme()
   const steps = workflow.plan.steps
 
   const { nodes, edges } = useMemo(() => {
@@ -140,7 +138,6 @@ export function WorkflowGraph({ workflow, live, className }: { workflow: Workflo
         nodes={nodes}
         edges={edges}
         nodeTypes={NODE_TYPES}
-        colorMode={resolvedTheme === "dark" ? "dark" : "light"}
         fitView
         fitViewOptions={{ padding: 0.15, maxZoom: 1 }}
         minZoom={0.4}
