@@ -192,6 +192,17 @@ describe("scenario 5: monthly report and CSV export", () => {
     expect(events).toEqual(expect.arrayContaining([expect.objectContaining({ type: "action", action: { type: "navigate", page: "reports", params: { report: reportId } } })]))
     expect(events.some((event) => event.type === "action" && event.action.type === "download")).toBe(true)
   })
+
+  it("builds the CSV the download link serves", async () => {
+    const { buildCsv } = await import("@/lib/queries/exports")
+    const pending = await buildCsv(handle.db, "orders", { status: "pending" })
+    expect(pending.rows).toBe(pending.total)
+    expect(pending.rows).toBeGreaterThan(0)
+    expect(pending.csv.split("\r\n").filter(Boolean)).toHaveLength(pending.rows + 1)
+    const all = await buildCsv(handle.db, "transactions", {})
+    expect(all.rows).toBe(Math.min(all.total, 5000))
+    expect(all.rows).toBeGreaterThan(500)
+  })
 })
 
 describe("engine guarantees", () => {

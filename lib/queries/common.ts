@@ -95,5 +95,8 @@ export function listQueryFromParams(params: Record<string, string | undefined>, 
     .filter((part) => /^-?[a-zA-Z]{1,40}$/.test(part))
     .slice(0, 3)
     .map((part) => (part.startsWith("-") ? { id: part.slice(1), desc: true } : { id: part, desc: false }))
-  return ListQuerySchema.parse({ pageSize, search: params.q || undefined, sort: sort.length ? sort : undefined, filters })
+  // pageSize comes from server code (exports read up to EXPORT_LIMIT rows), not from the request;
+  // the schema's 500-row cap is for client list requests.
+  const parsed = ListQuerySchema.parse({ pageSize: Math.min(pageSize, 500), search: params.q || undefined, sort: sort.length ? sort : undefined, filters })
+  return { ...parsed, pageSize: Math.max(1, Math.floor(pageSize)) }
 }

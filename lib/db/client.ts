@@ -1,3 +1,4 @@
+import { mkdirSync } from "node:fs"
 import path from "node:path"
 
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core"
@@ -62,6 +63,7 @@ export async function openDatabase(options: { url?: string; dataDir?: string } =
   const { PGlite } = await import("@electric-sql/pglite")
   const { drizzle } = await import("drizzle-orm/pglite")
   const dataDir = options.dataDir ?? process.env.PGLITE_DATA_DIR ?? path.join(process.cwd(), ".data", "pglite")
+  if (dataDir !== "memory://") mkdirSync(path.dirname(dataDir), { recursive: true }) // PGlite creates the folder itself, not its parents
   const client = dataDir === "memory://" ? new PGlite() : new PGlite(dataDir)
   return { db: drizzle({ client, schema }) as unknown as Database, kind, close: () => client.close() }
 }
