@@ -3,6 +3,7 @@ import { alias } from "drizzle-orm/pg-core"
 
 import type { Database } from "@/lib/db/client"
 import * as t from "@/lib/db/schema"
+import { TICKET_TRANSITIONS } from "@/lib/domain/vocab"
 
 import { allowed, countAll, dateBound, filterValues, likeTerm, offset, orderBy, pageOf, type ListResult, type ParsedListQuery } from "./common"
 
@@ -51,13 +52,7 @@ export type TicketRecord = {
 }
 
 /** Status changes a ticket may make. Closed is final. */
-export const TICKET_TRANSITIONS: Record<t.TicketStatus, t.TicketStatus[]> = {
-  open: ["in_progress", "waiting", "resolved", "closed"],
-  in_progress: ["waiting", "resolved", "open"],
-  waiting: ["in_progress", "resolved", "open"],
-  resolved: ["closed", "open"],
-  closed: [],
-}
+export { TICKET_TRANSITIONS }
 
 function where(query: ParsedListQuery): SQL | undefined {
   const conditions: (SQL | undefined)[] = []

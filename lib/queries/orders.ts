@@ -2,6 +2,7 @@ import { and, desc, eq, gte, ilike, inArray, lte, or, sql, type SQL } from "driz
 
 import type { Database } from "@/lib/db/client"
 import * as t from "@/lib/db/schema"
+import { ORDER_TRANSITIONS } from "@/lib/domain/vocab"
 
 import { allowed, countAll, dateBound, filterValues, likeTerm, offset, orderBy, pageOf, type ListResult, type ParsedListQuery } from "./common"
 
@@ -103,14 +104,7 @@ export async function getOrder(db: Database, idOrNumber: string): Promise<OrderD
 }
 
 /** Which order statuses may follow which. Delivered, cancelled and failed are final. */
-export const ORDER_TRANSITIONS: Record<t.OrderStatus, t.OrderStatus[]> = {
-  pending: ["processing", "cancelled", "failed"],
-  processing: ["shipped", "cancelled", "failed"],
-  shipped: ["delivered"],
-  delivered: [],
-  cancelled: [],
-  failed: ["pending"],
-}
+export { ORDER_TRANSITIONS }
 
 export interface FailedOrderAnalysis {
   total: number

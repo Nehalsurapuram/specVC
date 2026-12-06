@@ -22,7 +22,8 @@ import { metaOf, ORDER_CHANNEL, ORDER_STATUS, TRANSACTION_STATUS } from "@/featu
 import { useCan } from "@/features/session/session-context"
 import type { Resources } from "@/lib/data"
 import type { OrderStatus } from "@/lib/db/schema"
-import { ORDER_TRANSITIONS, type OrderDetail } from "@/lib/queries/orders"
+import { ORDER_TRANSITIONS } from "@/lib/domain/vocab"
+import type { OrderDetail } from "@/lib/queries/orders"
 
 type Detail = Json<OrderDetail>
 

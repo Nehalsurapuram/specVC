@@ -18,7 +18,7 @@ import { useCan } from "@/features/session/session-context"
 import { ApiRequestError } from "@/lib/client/fetch"
 import type { Resources } from "@/lib/data"
 import type { TicketStatus } from "@/lib/db/schema"
-import { TICKET_TRANSITIONS } from "@/lib/queries/tickets"
+import { TICKET_TRANSITIONS } from "@/lib/domain/vocab"
 
 type Ticket = Resources["tickets"]
 

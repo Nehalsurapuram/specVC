@@ -15,7 +15,7 @@ import {
   TRANSACTION_STATUSES,
   TRANSACTION_TYPES,
   USER_STATUSES,
-} from "@/lib/db/schema"
+} from "@/lib/domain/vocab"
 
 /**
  * Labels and badge tones for every status vocabulary the module screens show.
