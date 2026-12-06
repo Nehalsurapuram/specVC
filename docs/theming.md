@@ -4,7 +4,7 @@ Chronicle's look is a set of CSS variables in `app/globals.css`: cool slate neut
 
 ## Change the colours
 
-Edit the two blocks. Keep each pair readable: `config/theme.test.ts` checks every text and background pair against WCAG AA in both modes (`pnpm test`), for the default theme and every preset.
+Edit the two blocks. Keep each pair readable: `config/theme.test.ts` checks every text and background pair against WCAG AA in both modes (`npm test`), for the default theme and every preset.
 
 Chart rules: the lead series is `--chart-lead` (the primary colour by default), then `--chart-2` and `--chart-3`. The faint ends of the ramp (`--chart-4`, `--chart-5`) are for backgrounds only.
 

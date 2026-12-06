@@ -4,7 +4,7 @@
 
 ## Can I edit it?
 
-In your own copy of Chronicle, yes: it is your code. In this repository, changes to `kit/` are made upstream and synced in, so `pnpm kit:check` fails when a file in `kit/` differs from the synced version. If you want to contribute a Kit change, open an issue.
+It is MIT-licensed code from ShadcnStore. WebIntentOS keeps it unmodified so upstream fixes can be synced in; app-specific versions live in `features/` (for example `features/shell/app-shell.tsx` is a fork of the kit shell).
 
 ## The boundary
 
