@@ -65,6 +65,8 @@ export interface ToolDefinition<I extends z.ZodType = z.ZodType, O extends z.Zod
   inputSchema: I
   outputSchema: O
   permissions: Permission[]
+  /** Extra permissions that depend on the input, e.g. the page a navigation opens. */
+  inputPermissions?: (input: z.infer<I>) => Permission[]
   risk: RiskLevel
   /** Writes change business data: they get idempotency keys, verification and optional compensation. */
   kind: "read" | "write" | "ui"
@@ -90,4 +92,13 @@ export type AnyTool = ToolDefinition<any, any>
 
 export function defineTool<I extends z.ZodType, O extends z.ZodType>(definition: ToolDefinition<I, O>): ToolDefinition<I, O> {
   return definition
+}
+
+/** Every permission a step with this input needs. */
+export function requiredPermissions(tool: AnyTool, input: unknown): Permission[] {
+  return [...new Set([...tool.permissions, ...(tool.inputPermissions?.(input) ?? [])])]
+}
+
+export function needsConfirmation(tool: AnyTool, input: unknown): boolean {
+  return typeof tool.requiresConfirmation === "function" ? tool.requiresConfirmation(input) : tool.requiresConfirmation
 }

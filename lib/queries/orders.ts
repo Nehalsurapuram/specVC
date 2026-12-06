@@ -52,6 +52,8 @@ function where(query: ParsedListQuery): SQL | undefined {
   const channel = allowed(filterValues(query, "channel"), t.ORDER_CHANNELS)
   if (status.length) conditions.push(inArray(t.orders.status, status))
   if (channel.length) conditions.push(inArray(t.orders.channel, channel))
+  const ids = filterValues(query, "ids")
+  if (ids.length) conditions.push(inArray(t.orders.id, ids.slice(0, 200)))
   const customer = filterValues(query, "customer")[0]
   if (customer) conditions.push(eq(t.orders.customerId, customer))
   const from = dateBound(query, "from")

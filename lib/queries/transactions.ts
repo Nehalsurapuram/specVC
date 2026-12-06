@@ -51,6 +51,8 @@ function where(query: ParsedListQuery): SQL | undefined {
   if (status.length) conditions.push(inArray(t.transactions.status, status))
   if (method.length) conditions.push(inArray(t.transactions.method, method))
   if (type.length) conditions.push(inArray(t.transactions.type, type))
+  const ids = filterValues(query, "ids")
+  if (ids.length) conditions.push(inArray(t.transactions.id, ids.slice(0, 200)))
   const customer = filterValues(query, "customer")[0]
   if (customer) conditions.push(eq(t.transactions.customerId, customer))
   const from = dateBound(query, "from")

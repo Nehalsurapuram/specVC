@@ -60,7 +60,7 @@ export function likeTerm(search: string): string {
   return `%${search.trim().replace(/[\%_]/g, (match) => `\${match}`)}%`
 }
 
-export function orderBy(query: ParsedListQuery, columns: Record<string, AnyPgColumn | SQL>, fallback: SQL[]): SQL[] {
+export function orderBy(query: ParsedListQuery, columns: Record<string, AnyPgColumn | SQL>, fallback: (SQL | AnyPgColumn)[]): (SQL | AnyPgColumn)[] {
   const rules = (query.sort ?? []).filter((rule) => rule.id in columns)
   if (rules.length === 0) return fallback
   return rules.map((rule) => (rule.desc ? desc(columns[rule.id]!) : asc(columns[rule.id]!)))
@@ -81,3 +81,19 @@ export function newId(prefix: string): string {
 }
 
 export const countAll = sql<number>`count(*)::int`
+
+/** Builds a list query from page URL parameters (?q=&status=a,b&sort=-createdAt&from=&to=). */
+export function listQueryFromParams(params: Record<string, string | undefined>, pageSize: number): ParsedListQuery {
+  const filters: Record<string, string[]> = {}
+  for (const [key, value] of Object.entries(params)) {
+    if (!value || ["q", "sort", "page", "size", "open", "selected", "tab"].includes(key)) continue
+    if (/^[a-zA-Z]{1,40}$/.test(key)) filters[key] = value.split(",").slice(0, 50)
+  }
+  if (params.selected) filters.ids = params.selected.split(",").slice(0, 200)
+  const sort = (params.sort ?? "")
+    .split(",")
+    .filter((part) => /^-?[a-zA-Z]{1,40}$/.test(part))
+    .slice(0, 3)
+    .map((part) => (part.startsWith("-") ? { id: part.slice(1), desc: true } : { id: part, desc: false }))
+  return ListQuerySchema.parse({ pageSize, search: params.q || undefined, sort: sort.length ? sort : undefined, filters })
+}

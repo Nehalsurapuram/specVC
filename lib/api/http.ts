@@ -37,7 +37,8 @@ function errorResponse(error: unknown) {
   const status =
     classified.kind === "not_found" ? 404 : classified.kind === "permission_denied" ? 403 : classified.kind === "conflict" ? 409 : classified.kind === "invalid_arguments" || classified.kind === "precondition_failed" ? 400 : classified.kind === "database_unavailable" ? 503 : 500
   if (status >= 500) console.error(error)
-  return NextResponse.json({ error: { code: classified.kind, message: status >= 500 && classified.kind === "internal" ? "Something went wrong on the server." : classified.message } }, { status })
+  const hidden = status >= 500 && classified.kind === "internal"
+  return NextResponse.json({ error: { code: classified.kind, message: hidden ? "Something went wrong on the server." : classified.message, details: hidden ? undefined : classified.details } }, { status })
 }
 
 /**

@@ -66,6 +66,8 @@ function where(query: ParsedListQuery): SQL | undefined {
   const priority = allowed(filterValues(query, "priority"), t.TICKET_PRIORITIES)
   if (status.length) conditions.push(inArray(t.supportTickets.status, status))
   if (priority.length) conditions.push(inArray(t.supportTickets.priority, priority))
+  const ids = filterValues(query, "ids")
+  if (ids.length) conditions.push(inArray(t.supportTickets.id, ids.slice(0, 200)))
   const customer = filterValues(query, "customer")[0]
   if (customer) conditions.push(eq(t.supportTickets.customerId, customer))
   const from = dateBound(query, "from")
