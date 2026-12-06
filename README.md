@@ -1,163 +1,136 @@
-# Chronicle: free shadcn admin dashboard template
+# WebIntentOS: intent-based web navigation
 
-**Chronicle is a free, MIT-licensed admin dashboard template for Next.js, built with shadcn/ui on Base UI, Tailwind CSS v4 and the ShadcnStore Dashboard Kit.** Clone it, install, run it, and you have an admin panel with real screens, real interactions and sample data where every number adds up.
+**Stop navigating. Start accomplishing.** WebIntentOS turns a business objective written in plain language ("Identify products with low inventory and create restocking tasks") into a validated, permission-checked workflow. The workflow runs registered tools against real database records, asks before sensitive changes, verifies each result, recovers from failures, updates the real application screens (navigation, filters, selections, downloads) and records everything in an append-only audit trail.
 
-[**Live demo**](https://demo.shadcnstore.com/chronicle/?utm_source=github&utm_medium=readme&utm_campaign=chronicle&utm_content=top-demo) · [Template page](https://shadcnstore.com/templates/dashboards/chronicle?utm_source=github&utm_medium=readme&utm_campaign=chronicle&utm_content=top-template) · [More templates](https://shadcnstore.com/templates?utm_source=github&utm_medium=readme&utm_campaign=chronicle&utm_content=top-templates) · [Blocks](https://shadcnstore.com/blocks?utm_source=github&utm_medium=readme&utm_campaign=chronicle&utm_content=top-blocks) · [Docs](./docs/README.md) · [Changelog](./CHANGELOG.md)
+It is not a chatbot overlay: the model (when one is configured) only produces a schema-checked interpretation. Planning, permissions, execution and verification are deterministic server code.
 
-If Chronicle saves you a week, a star helps other developers find it.
+All business data is synthetic. No real payments are executed.
 
-![Chronicle Overview: MRR, sign-ups, retention, accounts that need attention and product usage, in the light theme](.github/screenshots/overview.webp)
+## Quick start (Windows PowerShell, macOS or Linux)
 
-## Get started
+Requires Node.js 20.19 or newer and npm. No Docker, no WSL, no database server, no API key.
 
-```bash
-git clone https://github.com/shadcnstore/shadcn-dashboard-landing-template.git chronicle
-cd chronicle
-pnpm install
-pnpm dev
+```powershell
+npm install
+Copy-Item .env.example .env.local   # macOS/Linux: cp .env.example .env.local
+npm run dev
 ```
 
-Open http://localhost:3000. No environment variables, no API keys, no database: the sample data is generated in the browser from a fixed seed. Node.js 20.19 or newer.
+Open http://localhost:3000, choose **Launch app**, and sign in with one of the demo buttons (Admin, Manager, Viewer). On first use an embedded PostgreSQL database (PGlite, in `.data/pglite`) is created, migrated and seeded.
 
-## What you get
-
-| | |
-|---|---|
-| **Stack** | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, shadcn/ui (`base-nova` style on Base UI, no Radix), TanStack Query and Table, Recharts, nuqs, zustand |
-| **Screens** | 31 pages: Overview, Analytics, Users (list and detail), Tasks (board and table), Mail, Chat, Calendar, Notifications, Pricing, FAQs, Settings (profile, account, appearance, notifications, connections), sign-in, sign-up and forgot password in three layouts each, five error pages, and a full SaaS landing page |
-| **Signature screen** | Users: saved views, faceted filters and search kept in the address bar, sort, column menu, inline role editing, bulk actions with undo, CSV export, a record sheet |
-| **Theme** | Slate and cobalt, light and dark, plus eight more presets that restyle every surface. A customizer changes preset, radius, font, scale, sidebar style, layout (sidebar or top nav) and direction (LTR or RTL) live |
-| **Data** | One fictional company, named Chronicle like the template, generated from a seed and pinned to 20 October 2026, so the dashboard looks the same every day. Tests prove the totals equal the sum of their rows |
-| **Backend-ready** | Every screen reads and writes through one data adapter (`lib/data.ts`). Swap the in-memory adapter for your API and the screens keep working: [docs/connect-your-backend.md](./docs/connect-your-backend.md) |
-| **Keyboard** | ⌘K search and actions, `G` then a letter to jump between pages, `?` for every shortcut, `D` for dark mode |
-| **Licence** | MIT, including commercial use |
-
-![Chronicle Users: saved views, filters, seats per account and bulk actions](.github/screenshots/users.webp)
-
-## Free and paid
-
-Chronicle is the free member of a family of dashboard templates built on the same Dashboard Kit. The `kit/` folder here is a vendored copy of that Kit, MIT in this repository.
-
-| | Chronicle (free) | Paid templates |
-|---|:---:|:---:|
-| Shell, customizer, ⌘K, shortcuts, notifications | ✓ | ✓ |
-| Data adapter, data table, saved views, chart widgets | ✓ | ✓ |
-| A complete business with its own screens and dataset: an [online store](https://shadcnstore.com/templates/dashboards/emporium?utm_source=github&utm_medium=readme&utm_campaign=chronicle&utm_content=compare-business), a [sales CRM](https://shadcnstore.com/templates/dashboards/rapport?utm_source=github&utm_medium=readme&utm_campaign=chronicle&utm_content=compare-business) | | ✓ |
-| An [assistant that proposes changes](https://shadcnstore.com/templates/dashboards/emporium?utm_source=github&utm_medium=readme&utm_campaign=chronicle&utm_content=compare-assistant) for your approval | | ✓ |
-| [Team and roles, billing and plans, API keys](https://shadcnstore.com/templates/dashboards/emporium?utm_source=github&utm_medium=readme&utm_campaign=chronicle&utm_content=compare-settings) | | ✓ |
-| Figma UI kit | | [With Pro](https://shadcnstore.com/figma?utm_source=github&utm_medium=readme&utm_campaign=chronicle&utm_content=compare-figma) |
-| Licence | MIT | Commercial |
-
-Each paid template is a one-time purchase. [**Pro**](https://shadcnstore.com/pricing?utm_source=github&utm_medium=readme&utm_campaign=chronicle&utm_content=compare-pro) includes every template, every premium block and the Figma UI kit, with lifetime updates. Running `pnpm dev` also shows a "Go further" page in the sidebar with the same comparison; `pnpm build` leaves it out.
-
-## More templates from ShadcnStore
-
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="https://shadcnstore.com/templates/dashboards/emporium?utm_source=github&utm_medium=readme&utm_campaign=chronicle&utm_content=gallery-emporium"><img src="https://assets.shadcnstore.com/shadcnstore.com/templates/emporium/screens/home.1280w.f25467.webp" alt="Emporium, the e-commerce admin dashboard template: the Home screen with sales, orders to fulfil and stock alerts"></a>
-      <br><strong><a href="https://shadcnstore.com/templates/dashboards/emporium?utm_source=github&utm_medium=readme&utm_campaign=chronicle&utm_content=gallery-emporium">Emporium</a></strong>, e-commerce admin. Orders, returns, inventory and a store assistant, on a year of one store's data. Built on the same Kit as Chronicle. <a href="https://demo.shadcnstore.com/emporium/?utm_source=github&utm_medium=readme&utm_campaign=chronicle&utm_content=gallery-emporium-demo">Live demo</a>
-    </td>
-    <td width="50%" valign="top">
-      <a href="https://shadcnstore.com/templates/dashboards/rapport?utm_source=github&utm_medium=readme&utm_campaign=chronicle&utm_content=gallery-rapport"><img src="https://assets.shadcnstore.com/shadcnstore.com/templates/rapport/screens/today.1280w.06f914.webp" alt="Rapport, the AI-native CRM template: the Today screen with deals to move and the agent's proposals"></a>
-      <br><strong><a href="https://shadcnstore.com/templates/dashboards/rapport?utm_source=github&utm_medium=readme&utm_campaign=chronicle&utm_content=gallery-rapport">Rapport</a></strong>, AI-native sales CRM. A pipeline that reconciles with the forecast and an agent that proposes the updates. Built on the same Kit. Coming soon.
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="https://shadcnstore.com/templates/landing-pages/runwell?utm_source=github&utm_medium=readme&utm_campaign=chronicle&utm_content=gallery-runwell"><img src="https://assets.shadcnstore.com/shadcnstore.com/templates/runwell/screens/home.1280w.98fa81.webp" alt="Runwell, the AI product website template: the home page"></a>
-      <br><strong><a href="https://shadcnstore.com/templates/landing-pages/runwell?utm_source=github&utm_medium=readme&utm_campaign=chronicle&utm_content=gallery-runwell">Runwell</a></strong>, AI product website. A multi-page marketing site with the product working in the hero. Coming soon.
-    </td>
-    <td width="50%" valign="top">
-      <a href="https://shadcnstore.com/templates/landing-pages/momentum?utm_source=github&utm_medium=readme&utm_campaign=chronicle&utm_content=gallery-momentum"><img src="https://assets.shadcnstore.com/shadcnstore.com/templates/momentum/site/home.1280w.502b49.webp" alt="Momentum, the mobile app landing page template: the home page with the app on a phone"></a>
-      <br><strong><a href="https://shadcnstore.com/templates/landing-pages/momentum?utm_source=github&utm_medium=readme&utm_campaign=chronicle&utm_content=gallery-momentum">Momentum</a></strong>, mobile app landing page. The app on screen, features, pricing and the store buttons. Coming soon.
-    </td>
-  </tr>
-</table>
-
-[Browse every template](https://shadcnstore.com/templates?utm_source=github&utm_medium=readme&utm_campaign=chronicle&utm_content=gallery-all). Pro owners get each new one as it launches.
-
-## Blocks that fit Chronicle
-
-ShadcnStore's blocks use the same shadcn/ui on Base UI setup, so they drop into Chronicle without changes:
-
-- [Data tables](https://shadcnstore.com/blocks/application/datatables?utm_source=github&utm_medium=readme&utm_campaign=chronicle&utm_content=blocks-datatables), [charts](https://shadcnstore.com/blocks/application/charts?utm_source=github&utm_medium=readme&utm_campaign=chronicle&utm_content=blocks-charts) and [dashboard widgets](https://shadcnstore.com/blocks/application/widgets?utm_source=github&utm_medium=readme&utm_campaign=chronicle&utm_content=blocks-widgets) for new screens
-- [Login](https://shadcnstore.com/blocks/application/login-forms?utm_source=github&utm_medium=readme&utm_campaign=chronicle&utm_content=blocks-login) and [sign-up forms](https://shadcnstore.com/blocks/application/signup-forms?utm_source=github&utm_medium=readme&utm_campaign=chronicle&utm_content=blocks-signup) beyond Chronicle's three layouts
-- [Hero sections](https://shadcnstore.com/blocks/marketing/hero-sections?utm_source=github&utm_medium=readme&utm_campaign=chronicle&utm_content=blocks-hero) and [pricing sections](https://shadcnstore.com/blocks/marketing/pricing?utm_source=github&utm_medium=readme&utm_campaign=chronicle&utm_content=blocks-pricing) for the landing page
-
-## Project structure
-
-```text
-app/                 Routes: (shell) for the dashboard, (auth), errors, landing
-features/<screen>/   Each screen's components and logic
-kit/                 The Dashboard Kit (vendored, do not edit: see docs/kit.md)
-components/ui/       shadcn/ui components, exactly as the CLI installs them
-config/brand.ts      Name, mark, tagline and the ShadcnStore credits: rebrand here
-config/              Navigation, site, theme and settings menus
-data/                The Chronicle sample data generator and its tests
-lib/data.ts          The data adapter every screen uses
-lib/clock.ts         The pinned "now" the sample data is built from
-lib/images.ts        Every picture the template shows, served from the ShadcnStore CDN
-docs/                Guides
-```
-
-## Images
-
-Chronicle keeps no pictures in the repository. The portraits of the sample people, the landing page screenshots and journal covers, the sign-in art and the paid-template previews all load from the ShadcnStore CDN at `assets.shadcnstore.com`, so the clone stays small and the pictures arrive compressed and sized. The catch: **they need network access**. Offline, or behind a firewall that blocks that domain, the pictures do not load; everything else keeps working.
-
-Where they are wired:
-
-- `lib/images.generated.ts` lists every picture's URLs by format and width. `scripts/build-images.mjs` (`pnpm images`) writes it from the CDN's asset manifest, so file names and hashes are never typed by hand.
-- `lib/images.ts` is what the screens import: `IMAGES` by name (`landing/users-light`, `auth/panel`, ...) and `PORTRAITS` by number.
-- `lib/avatars.ts` picks a portrait for each sample person by name.
-
-To use your own pictures:
-
-1. Put the files in `public/` (create the folder, for example `public/brand/sign-in.webp`), or host them anywhere.
-2. For avatars, change `avatarFor` in `lib/avatars.ts` to return your users' photo URLs, or `null` to show initials.
-3. For the landing page and the sign-in art, override the entry in `IMAGES` in `lib/images.ts`, for example `"auth/panel": { webp: { 1200: "/brand/sign-in.webp" } }`. If the app runs under a base path (`BASE_PATH`), include it in local paths.
-
-The sample portraits are generated and fictional; none shows a real person.
-
-## Common questions
-
-**Is Chronicle free for commercial use?** Yes. It is MIT licensed: use it in client work and commercial products, no attribution required.
-
-**Is there a paid version?** Chronicle stays free. The paid templates are separate products on the same Kit, each with its own business, screens and data: [Emporium](https://shadcnstore.com/templates/dashboards/emporium?utm_source=github&utm_medium=readme&utm_campaign=chronicle&utm_content=faq-paid) is the first. [Pro](https://shadcnstore.com/pricing?utm_source=github&utm_medium=readme&utm_campaign=chronicle&utm_content=faq-paid) includes all of them.
-
-**Does it use Radix UI?** No. Every component is shadcn/ui on Base UI (`base-nova`). Compose with the `render` prop, not `asChild`.
-
-**Is there a Vite version?** Version 2 (tag [`v2.0.0`](https://github.com/shadcnstore/shadcn-dashboard-landing-template/tree/v2.0.0), branch [`v2`](https://github.com/shadcnstore/shadcn-dashboard-landing-template/tree/v2)) has both Vite and Next.js and stays available. A Vite edition of version 3 is planned next, on the same screens; until it ships, version 2 is the Vite option.
-
-**How do I connect my own API?** Replace the in-memory adapter in `lib/data.ts` with an object that has six methods (`list`, `get`, `create`, `update`, `remove`, `action`). See [docs/connect-your-backend.md](./docs/connect-your-backend.md).
-
-**How do I change the colours?** Edit the `:root` and `.dark` blocks in `app/globals.css`, or pick a preset in the customizer and copy its CSS. See [docs/theming.md](./docs/theming.md).
-
-**Why does the data never change?** The demo clock is pinned (`lib/clock.ts`) so screenshots and charts are stable. Set `DEMO_NOW` to `null` to use the real time.
-
-**Where is the landing page?** At `/landing`: the Frontier SaaS landing page, sharing the dashboard's theme.
-
-**Can I remove the "Built with ShadcnStore" credit?** Yes. Set `credits.show` to `false` in `config/brand.ts`. Keeping it is a free way to support the project.
-
-## Scripts
+Seeded accounts can also sign in with a password: `admin@webintentos.example`, `manager@webintentos.example`, `viewer@webintentos.example`, password `WebIntentOS!2026` (or `DEMO_USER_PASSWORD`).
 
 | Command | What it does |
 |---|---|
-| `pnpm dev` | Development server |
-| `pnpm build` / `pnpm start` | Production build and server |
-| `pnpm lint` / `pnpm typecheck` / `pnpm test` | ESLint, TypeScript, Vitest (theme contract and data reconciliation) |
-| `STATIC_EXPORT=1 pnpm build` | Static site in `out/` ([docs/deploying.md](./docs/deploying.md)) |
-| `pnpm build:demo` | The public demo: a static export with the demo extras |
-| `pnpm images` | Regenerate `lib/images.generated.ts` from the CDN's asset manifest ([Images](#images)) |
+| `npm run dev` | Development server |
+| `npm run build` / `npm start` | Production build and server |
+| `npm run lint` / `npm run typecheck` | ESLint, TypeScript |
+| `npm test` | Vitest: planner, engine scenarios, permissions, recovery (in-memory PGlite) |
+| `npm run db:setup` | Migrate and seed the database in `DATABASE_URL` (or the embedded one) |
+| `npm run db:reseed` | Replace business data with a fresh synthetic set (keeps users) |
+| `npm run db:reset` | Drop everything and set up again |
+| `npm run db:generate` | Generate a migration after editing `lib/db/schema.ts` |
 
-## Contributing
+## Using it
 
-Issues and pull requests are welcome. Run `pnpm lint && pnpm typecheck && pnpm test` before opening a pull request. Changes to `kit/` belong upstream in the Dashboard Kit, so open an issue describing them instead.
+1. **Intent Studio** (`/studio`): type an objective or pick a suggestion. You see the interpretation (module, operation, filters, entities, expected output, risk from the tool registry), the permissions the server checks for your role, and the plan as a live graph (React Flow) whose nodes move through Pending, Validating, Running, Retrying, Awaiting approval, Completed, Failed or Skipped.
+2. Steps that change data stop for **explicit approval**, showing exactly what will change. Approve, reject, or cancel the run.
+3. As steps finish, the app **updates itself**: it opens the right page with the right filters, selects the records the workflow found, opens a record, refreshes data or downloads a CSV. A run dock follows you around the app.
+4. Failures show the cause and recovery options: retry from the failed step, roll back completed changes, or run again.
+5. **Execution History** and **Audit Logs** keep every run, step, decision and denial.
 
-## More from ShadcnStore
+Example objectives that work without any AI key:
 
-[Templates](https://shadcnstore.com/templates?utm_source=github&utm_medium=readme&utm_campaign=chronicle&utm_content=footer) · [Blocks](https://shadcnstore.com/blocks?utm_source=github&utm_medium=readme&utm_campaign=chronicle&utm_content=footer) · [Figma UI kit](https://shadcnstore.com/figma?utm_source=github&utm_medium=readme&utm_campaign=chronicle&utm_content=footer) · [Pricing](https://shadcnstore.com/pricing?utm_source=github&utm_medium=readme&utm_campaign=chronicle&utm_content=footer) · [Docs](https://shadcnstore.com/docs/?utm_source=github&utm_medium=readme&utm_campaign=chronicle&utm_content=footer) · [GitHub](https://github.com/shadcnstore)
+- Find all failed transactions from the last seven days.
+- Compare the three highest-selling products.
+- Identify products with low inventory and create restocking tasks.
+- Find customers with unresolved support tickets.
+- Generate a monthly sales report.
+- Investigate failed orders and explain their causes.
+- Show pending orders and export them as CSV.
+- Cancel order SO-10042 (needs approval; denied for Viewers).
 
-## Licence
+### The five demonstration scenarios
 
-[MIT](./LICENSE) © ShadcnStore. Made by [ShadcnStore](https://shadcnstore.com/?utm_source=github&utm_medium=readme&utm_campaign=chronicle&utm_content=licence).
+| # | Scenario | How to see it |
+|---|---|---|
+| 1 | Navigate to failed transactions from the last 7 days with filters applied | Any role: run the first example. The Transactions page opens with `status=failed` and the date range set. |
+| 2 | Low stock → approval → restock tasks → verification | Manager or Admin: run the restocking example, approve. Tasks are created, re-read and verified; Inventory opens on the Tasks tab. Roll back from the Studio to cancel them. |
+| 3 | Viewer tries to modify an order | Sign in as Viewer and run "Cancel order SO-…". The plan is denied on the server before anything runs; the denial is in Audit Logs. |
+| 4 | Simulated transient failure → retry → verification → continue | Turn on "Demo: inject one transient failure" and run any data objective. The first data step fails once, retries with backoff, verifies and the run continues. |
+| 5 | Monthly sales report and CSV export | Manager or Admin: "Generate a monthly sales report and export it as CSV". The report is saved and opened; the month's orders download as CSV. |
+
+These five are also automated in `tests/engine.test.ts`.
+
+## How it works
+
+```
+command ─▶ screen (injection heuristics, normalization)
+        ─▶ interpret  (rule interpreter, or LLM via Vercel AI SDK → Zod-validated InterpretationSchema)
+        ─▶ plan       (deterministic templates, or the model's proposal validated against the tool registry)
+        ─▶ authorize  (every step's permissions checked on the server; denial is audited, nothing runs)
+        ─▶ execute    (DAG scheduler: parallel ready steps, timeouts, retries with backoff, approvals, verification)
+        ─▶ app actions (typed, validated: navigate / select / open / refresh / download / dashboard)
+        ─▶ audit      (append-only, enforced by a database trigger)
+```
+
+| Area | Where |
+|---|---|
+| Intent schema, rule interpreter, LLM interpreter | `lib/intent/` |
+| Prompt-injection screening | `lib/security/injection.ts` |
+| Planner (templates, validation, optimizer, permission pre-check) | `lib/planner/` |
+| Tool registry (16 tools with schemas, permissions, risk, preconditions, verify, retry, compensation) | `lib/tools/` |
+| Execution engine, errors and retry policy, events, plan types | `lib/workflow/` |
+| Typed application actions | `lib/app-actions/schema.ts`, `features/intent/app-action-dispatcher.tsx` |
+| Auth (signed cookie sessions, roles, permissions from the database) | `lib/auth/`, `proxy.ts` |
+| API routes | `app/api/` (`workflows`, `data`, `export`, `search`, `badges`, `auth`, `roles`) |
+| Database schema, migrations, seed | `lib/db/`, `drizzle/` |
+| Screens | `app/(shell)/`, `features/` |
+
+More detail: [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md) and [docs/](./docs/README.md).
+
+## Security model
+
+- User commands and database content are untrusted data. Commands are normalized and screened; flagged commands are refused and audited, never sent to the model. Database records are never sent to the model.
+- The model cannot run SQL or code. It can only return data matching a Zod schema; every proposed step must name a registered tool and pass that tool's input schema. Tools use parameterized Drizzle queries.
+- Permissions are loaded from the database on every request and checked on the server: when the plan is built, again right before each step runs, and by every API route. The sidebar hides links a role cannot use, but that is convenience, not enforcement.
+- Destructive, financially sensitive or irreversible steps (cancelling or failing an order, closing a ticket, creating purchasing tasks) require explicit approval bound to the exact input, with an expiry.
+- Workflows are private to their owner (unless the role has `workflows:read_all`). Mutations are same-origin checked; sign-in is rate limited; sessions are HttpOnly, SameSite=Lax, signed JWT cookies.
+- API keys stay on the server (`.env.local`, never `NEXT_PUBLIC_`). CSV exports guard against formula injection.
+- The audit log is append-only at the database level and redacts sensitive fields.
+
+| Role | Can |
+|---|---|
+| Admin | Everything, including users, roles and the full audit trail |
+| Manager | Read all modules; update orders and tickets; create restock tasks; generate reports; export CSV |
+| Viewer | Read data and dashboards; run read-only workflows |
+
+## Configuration
+
+Everything is optional for local use. See [.env.example](./.env.example).
+
+- **AI provider**: `AI_PROVIDER=none` (default) uses the built-in rule interpreter. Set `anthropic`, `openai`, `google`, `groq` or `openai-compatible` (Ollama, LM Studio, OpenRouter) with the matching key; `AI_MODEL` overrides the default model. If the call fails or times out (`AI_TIMEOUT_MS`), the rule interpreter is used and the Studio says so.
+- **Database**: leave `DATABASE_URL` empty for the embedded database. For production use Neon (free tier) or any PostgreSQL.
+- **Auth**: set `AUTH_SECRET` (32+ characters) in production. `DEMO_LOGIN_ENABLED=false` hides the one-click demo buttons.
+
+## Deploying to Vercel
+
+1. Create a Neon database (or use the Vercel Neon integration) and copy its connection string.
+2. Import the repository in Vercel. Set `DATABASE_URL`, `AUTH_SECRET` and, optionally, `AI_PROVIDER` with a key.
+3. Set the build command to `npm run vercel-build` (migrates and seeds, then builds).
+
+Workflow runs stream over server-sent events from a route with `maxDuration = 60`. Details in [docs/deploying.md](./docs/deploying.md).
+
+## Metrics
+
+The Overview and Workflows pages compute workflow metrics (runs, completion rate, durations, retries recovered, denials) only from rows in the `workflows` and `workflow_steps` tables. Before any run they show empty states. Manual baselines (the clicks and page visits each objective takes by hand) are documented estimates in `lib/metrics/baselines.ts`, labelled as such. No performance numbers are hard-coded.
+
+## Known limits
+
+- The rule interpreter covers the documented objective families and their variations; anything else asks for clarification. A configured model widens the phrasing it understands, not the operations: those are the registered tools.
+- Runs execute inside the streaming request. Closing the tab pauses a run (it can be resumed); a crashed process's run can be reclaimed after two minutes.
+- The sign-in rate limiter is per process.
+
+## Credits and license
+
+Built on the [Chronicle dashboard template](https://github.com/shadcnstore/shadcn-dashboard-landing-template) by [ShadcnStore](https://shadcnstore.com), including its Dashboard Kit (`kit/`), design system and shadcn/ui components. MIT licensed; see [LICENSE](./LICENSE). The original license and attribution are preserved.

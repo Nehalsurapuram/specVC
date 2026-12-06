@@ -1,23 +1,32 @@
 # Deploying
 
-## As a Next.js app
+WebIntentOS is a server application (Next.js App Router with route handlers, a PostgreSQL database and streaming responses). It cannot be exported as a static site.
 
-```bash
-pnpm build
-pnpm start
+## Vercel with Neon (free tiers)
+
+1. Create a Neon project and copy the pooled connection string (`postgresql://...neon.tech/...?sslmode=require`). The Vercel Neon integration can add it for you.
+2. Import the repository in Vercel and set the environment variables:
+   - `DATABASE_URL`: the Neon connection string.
+   - `AUTH_SECRET`: 32+ random characters (`node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`). The server refuses to start in production without it.
+   - Optional: `AI_PROVIDER` and the matching key (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY` or `GROQ_API_KEY`). Without them the rule interpreter is used.
+   - Optional: `DEMO_LOGIN_ENABLED=false` to hide the one-click demo sign-in.
+3. Set the build command to `npm run vercel-build`. It runs the migrations in `drizzle/`, seeds an empty database, then builds.
+
+Workflow runs stream from `app/api/workflows/[id]/run/route.ts` (`maxDuration = 60`). A run that waits for approval ends its request and resumes in a new one after the decision.
+
+On Vercel the embedded PGlite database is disabled: without `DATABASE_URL` the server reports a clear error instead of writing to a read-only filesystem.
+
+## Any Node.js host
+
+```powershell
+npm ci
+npm run db:setup   # with DATABASE_URL set
+npm run build
+npm start
 ```
 
-Any Node.js host or platform that runs Next.js works.
+Any PostgreSQL 14+ works (`DATABASE_DRIVER=postgres` uses node-postgres; Neon URLs use the Neon serverless driver). `DB_AUTO_SETUP=true` migrates and seeds on first request instead of with `db:setup`.
 
-## As a static site
+## Resetting demo data
 
-```bash
-STATIC_EXPORT=1 pnpm build                    # served from the domain root
-STATIC_EXPORT=1 BASE_PATH=/admin pnpm build   # served under /admin
-```
-
-writes a static export to `out/`. A static export cannot run server code, so detail routes use one placeholder page (see [adding a page](./adding-a-page.md)) and your host must serve `<route>/_.html` for ids it has no file for, as `scripts/serve-demo.mjs` does locally.
-
-## The public demo
-
-`pnpm build:demo` is the build behind demo.shadcnstore.com/chronicle: a static export under `/chronicle` plus the demo extras in `features/demo` (the bar at the bottom, the "Go further" page and previews of paid-template screens). None of that is in the other two builds. Delete `features/demo`, the `*.demo.tsx` pages and the demo lines in `app/layout.tsx` and `config/nav.ts` if you want them gone from the code too.
+`npm run db:reseed` replaces the synthetic business data (customers, orders, transactions, inventory, tickets, tasks, reports) and keeps users, workflows and the audit trail. `npm run db:reset` drops everything.
