@@ -1,6 +1,6 @@
 "use client"
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { useRouter } from "next/navigation"
 import { useOptimistic, useTransition } from "react"
 
 import { Spinner } from "@/components/ui/spinner"
@@ -17,8 +17,6 @@ const OPTIONS: { value: OverviewRange; label: string }[] = [
 /** Writes `?range=` and lets the server render the new numbers. */
 export function RangeControl({ value }: { value: OverviewRange }) {
   const router = useRouter()
-  const pathname = usePathname()
-  const searchParams = useSearchParams()
   const [pending, startTransition] = useTransition()
   const [shown, setShown] = useOptimistic(value)
 
@@ -31,11 +29,9 @@ export function RangeControl({ value }: { value: OverviewRange }) {
         value={shown}
         options={OPTIONS}
         onChange={(range) => {
-          const params = new URLSearchParams(searchParams.toString())
-          params.set("range", range)
           startTransition(() => {
             setShown(range)
-            router.replace(`${pathname}?${params.toString()}`, { scroll: false })
+            router.replace(`/overview?range=${range}`, { scroll: false })
           })
         }}
       />

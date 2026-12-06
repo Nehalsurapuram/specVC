@@ -46,6 +46,8 @@ export interface ConfirmationView {
   riskLevel: string
   summary: string
   details: { input?: unknown; preview?: unknown } | null
+  requestedBy: string
+  decidedBy: string | null
   requestedAt: string
   decidedAt: string | null
   expiresAt: string

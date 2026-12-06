@@ -35,9 +35,11 @@ export interface OverviewPeriod {
 const DAY = 24 * 3600 * 1000
 
 /**
- * The selected window and the equal-length window before it. `month` is the
- * month to date, compared with the same number of days at the start of the
- * previous month.
+ * The selected window and the equal-length window before it. Windows are
+ * whole UTC days ending today (so "last 7 days" is today and the six days
+ * before, as the list pages read `from`/`to`), and today is still running, so
+ * the comparison window covers the same elapsed time. `month` is the month to
+ * date, compared with the same span at the start of the previous month.
  */
 export function overviewPeriod(range: OverviewRange, now: Date): OverviewPeriod {
   if (range === "month") {
@@ -47,8 +49,9 @@ export function overviewPeriod(range: OverviewRange, now: Date): OverviewPeriod 
     return { range, start: month.start, end: now, previousStart: previous.start, previousEnd: new Date(previous.start.getTime() + span), label: `${month.label} to date`, previousLabel: `Same days of ${previous.label}` }
   }
   const days = range === "7d" ? 7 : range === "30d" ? 30 : 90
-  const start = new Date(now.getTime() - days * DAY)
-  return { range, start, end: now, previousStart: new Date(start.getTime() - days * DAY), previousEnd: start, label: `Last ${days} days`, previousLabel: `The ${days} days before` }
+  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - (days - 1)))
+  const previousStart = new Date(start.getTime() - days * DAY)
+  return { range, start, end: now, previousStart, previousEnd: new Date(previousStart.getTime() + (now.getTime() - start.getTime())), label: `Last ${days} days`, previousLabel: `The ${days} days before` }
 }
 
 /** Every UTC day (YYYY-MM-DD) from start to end inclusive. */

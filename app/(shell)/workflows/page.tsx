@@ -1,0 +1,24 @@
+import type { Metadata } from "next"
+import { Suspense } from "react"
+
+import { toolDocsByModule } from "@/features/workflows/tool-docs"
+import { WorkflowsPage } from "@/features/workflows/workflows-page"
+import { can } from "@/lib/auth/actor"
+import { requirePage } from "@/lib/auth/guard"
+import { getDb } from "@/lib/db"
+import { templateSummaries } from "@/lib/metrics/templates"
+
+export const metadata: Metadata = { title: "Workflows" }
+
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const actor = await requirePage("workflows:execute")
+  const raw = (await searchParams).tab
+  const tab = (Array.isArray(raw) ? raw[0] : raw) === "tools" ? "tools" : "templates"
+  const scopeAll = can(actor, "workflows:read_all")
+  const templates = await templateSummaries(await getDb(), new Date(), scopeAll ? null : actor.id)
+  return (
+    <Suspense>
+      <WorkflowsPage tab={tab} templates={templates} toolGroups={toolDocsByModule()} scopeAll={scopeAll} />
+    </Suspense>
+  )
+}

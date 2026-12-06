@@ -1,539 +1,371 @@
-"use client"
-
-import { CheckCircle2Icon, CreditCardIcon, DownloadIcon, LayersIcon, RefreshCwIcon, UsersIcon, UserPlusIcon } from "lucide-react"
+import { ArrowRightIcon, BotIcon, CreditCardIcon, LifeBuoyIcon, PackageIcon, ShoppingCartIcon, SparklesIcon } from "lucide-react"
 import Link from "next/link"
-import { useMemo, useState, useSyncExternalStore } from "react"
 
-import { Button, buttonVariants } from "@/components/ui/button"
-import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
-import { Skeleton } from "@/components/ui/skeleton"
-import { accountContacts, PLANS, workspace } from "@/data/generate"
-import type { Account, User } from "@/data/schema"
-import { HourBars, PillBars, StepLines } from "@/components/chronicle/charts"
-import type { HourDatum } from "@/kit/charts/hour-bars"
-import { Heatmap } from "@/components/chronicle/heatmap"
-import { downloadCsv } from "@/kit/data/csv"
-import { change, formatMoney, formatNumber, formatPercent } from "@/kit/data/format"
-import { useKitMutation, useList } from "@/kit/data/hooks"
+import { Button } from "@/components/ui/button"
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
+import { ORDER_STATUS } from "@/features/modules/vocab"
+import { SUGGESTED_OBJECTIVES, WORKFLOW_STATUS } from "@/features/intent/status"
+import { change, formatMoney, formatNumber, formatPercent, formatRelative } from "@/kit/data/format"
 import { PageHeader } from "@/kit/ui-patterns/page-header"
-import { EmptyState, ErrorState } from "@/kit/ui-patterns/query-state"
-import { PersonAvatar } from "@/components/chronicle/person-avatar"
-import { Segmented } from "@/kit/ui-patterns/segmented"
-import { StatusBadge } from "@/kit/ui-patterns/status-badge"
-import { PeriodHeader, Widget, WidgetHeader, WidgetValue } from "@/kit/widgets/widget"
-import { priceCents } from "@/data/generate"
-import { DATA_NOW, currentTime } from "@/lib/clock"
-import { adapter, type Resources } from "@/lib/data"
-import { customerAvatarFor } from "@/lib/avatars"
+import { StatCard } from "@/kit/ui-patterns/stat-card"
+import { StatusBadge, type Tone } from "@/kit/ui-patterns/status-badge"
+import { can } from "@/lib/auth/actor"
+import type { WorkflowStatus } from "@/lib/db/schema"
+import { formatDurationMs } from "@/lib/metrics/format"
+import { lastSevenDays, type OverviewData } from "@/lib/queries/overview"
+import type { Actor } from "@/lib/tools/types"
 import { cn } from "@/lib/utils"
 
-import { SIGNUPS_LAST_24H, SIGNUPS_PREVIOUS_24H, USAGE, USAGE_DAYS, USAGE_HOURS } from "./fixed"
-import { monthLabel, overviewMetrics } from "./metrics"
+import { RevenueTrendChart, TopProductsChart, TransactionsChart } from "./overview-charts"
+import { RangeControl } from "./range-control"
 
-const money = (cents: number) => formatMoney(cents, { compact: true })
-/** Whole dollars with separators, as finance teams read MRR: $156,497. */
-const wholeMoney = (cents: number) => `${cents < 0 ? "-" : ""}$${Math.round(Math.abs(cents) / 100).toLocaleString("en-US")}`
-const sum = (values: number[]) => values.reduce((total, value) => total + value, 0)
+const studioHref = (prompt: string) => `/studio?prompt=${encodeURIComponent(prompt)}`
 
-function useGreeting() {
-  return useSyncExternalStore(
-    () => () => {},
-    () => {
-      const hour = currentTime().getUTCHours()
-      return hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"
-    },
-    () => "Welcome back"
-  )
+const BAR_TONE: Record<Tone, string> = {
+  neutral: "bg-foreground/60",
+  success: "bg-success",
+  warning: "bg-warning",
+  info: "bg-info",
+  danger: "bg-destructive",
+  muted: "bg-muted-foreground/60",
 }
 
-// ---------------------------------------------------------------------------
-// MRR, the hero
-// ---------------------------------------------------------------------------
-
-type MrrView = "trend" | "plans"
-
-function MrrWidget({ metrics }: { metrics: ReturnType<typeof overviewMetrics> }) {
-  const [view, setView] = useState<MrrView>("trend")
-  const { mrr, movement, history, plans } = metrics
-  const net = movement.newCents + movement.expansionCents - movement.contractionCents - movement.churnCents
-
-  const exportCsv = () =>
-    downloadCsv(
-      "chronicle-mrr-12-months.csv",
-      ["Month", "MRR (USD)"],
-      history.map((row) => [row.month, (row.mrrCents / 100).toFixed(2)])
-    )
-
-  return (
-    <Widget className="xl:col-span-2">
-      <WidgetHeader
-        title="Monthly recurring revenue"
-        icon={CreditCardIcon}
-        menu={
-          <>
-            <DropdownMenuItem onClick={exportCsv}>
-              <DownloadIcon />
-              Download CSV
-            </DropdownMenuItem>
-            <DropdownMenuItem render={<Link href="/analytics" />}>
-              <LayersIcon />
-              Open analytics
-            </DropdownMenuItem>
-          </>
-        }
-      />
-      <PeriodHeader
-        columns={[
-          { label: `${monthLabel(mrr.month)} so far`, value: wholeMoney(mrr.now), delta: change(mrr.now, mrr.lastMonth), caption: `Net new ${net >= 0 ? "+" : "-"}${wholeMoney(Math.abs(net))} this month` },
-          { label: monthLabel(mrr.lastMonthKey, true), value: wholeMoney(mrr.lastMonth), delta: change(mrr.lastMonth, metrics.history.at(-3)!.mrrCents), caption: "Month end" },
-          { label: monthLabel(mrr.yearAgoKey, true), value: wholeMoney(mrr.yearAgo), delta: null, caption: `${formatPercent(change(mrr.now, mrr.yearAgo) ?? 0)} growth since` },
-        ]}
-      />
-      <div className="flex items-center justify-between gap-3 px-(--card-spacing)">
-        <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-xs text-muted-foreground tabular-nums">
-          <span>
-            New <span className="text-foreground">+{money(movement.newCents)}</span>
-          </span>
-          <span>
-            Expansion <span className="text-foreground">+{money(movement.expansionCents)}</span>
-          </span>
-          <span>
-            Churn <span className="text-destructive">-{money(movement.churnCents + movement.contractionCents)}</span>
-          </span>
-        </div>
-        <Segmented<MrrView>
-          aria-label="MRR view"
-          value={view}
-          onChange={setView}
-          className="w-auto shrink-0"
-          options={[
-            { value: "trend", label: "12 months" },
-            { value: "plans", label: "By plan" },
-          ]}
-        />
-      </div>
-      {/* Both views share one fixed height, so switching never moves the page. */}
-      <div className="h-64 px-(--card-spacing)">
-        {view === "trend" ? (
-          <PillBars
-            data={history.map((row) => ({ label: monthLabel(row.month), title: monthLabel(row.month, true), value: row.mrrCents }))}
-            highlight="last"
-            format={money}
-            className="h-full"
-            barSize={22}
-          />
-        ) : (
-          <div className="flex h-full flex-col justify-center">
-            <div className="flex h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden>
-              {plans.map((row, index) => (
-                <span key={row.plan} className={cn("h-full", ["bg-chart-lead", "bg-chart-2", "bg-chart-3"][index])} style={{ width: `${row.share * 100}%` }} />
-              ))}
-            </div>
-            <table className="mt-4 w-full text-sm">
-              <caption className="sr-only">MRR by plan</caption>
-              <thead>
-                <tr className="border-b text-xs text-muted-foreground">
-                  <th scope="col" className="py-2 text-start font-medium">
-                    Plan
-                  </th>
-                  <th scope="col" className="py-2 text-end font-medium">
-                    Accounts
-                  </th>
-                  <th scope="col" className="py-2 text-end font-medium">
-                    Per account
-                  </th>
-                  <th scope="col" className="py-2 text-end font-medium">
-                    MRR
-                  </th>
-                  <th scope="col" className="hidden py-2 text-end font-medium sm:table-cell">
-                    Share
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="font-mono tabular-nums">
-                {plans.map((row, index) => (
-                  <tr key={row.plan} className="border-b">
-                    <th scope="row" className="py-2.5 text-start font-sans font-medium">
-                      <span className="flex items-center gap-2">
-                        <span className={cn("size-2 rounded-full", ["bg-chart-lead", "bg-chart-2", "bg-chart-3"][index])} aria-hidden />
-                        {row.name}
-                      </span>
-                    </th>
-                    <td className="py-2.5 text-end">{formatNumber(row.accounts)}</td>
-                    <td className="py-2.5 text-end">{wholeMoney(row.arpaCents)}</td>
-                    <td className="py-2.5 text-end">{wholeMoney(row.mrrCents)}</td>
-                    <td className="hidden py-2.5 text-end text-muted-foreground sm:table-cell">{formatPercent(row.share)}</td>
-                  </tr>
-                ))}
-                <tr>
-                  <th scope="row" className="pt-2.5 text-start font-sans font-semibold">
-                    Total
-                  </th>
-                  <td className="pt-2.5 text-end font-semibold">{formatNumber(sum(plans.map((row) => row.accounts)))}</td>
-                  <td className="pt-2.5 text-end text-muted-foreground">{wholeMoney(mrr.now / Math.max(1, sum(plans.map((row) => row.accounts))))}</td>
-                  <td className="pt-2.5 text-end font-semibold">{wholeMoney(mrr.now)}</td>
-                  <td className="hidden pt-2.5 text-end text-muted-foreground sm:table-cell">100%</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-    </Widget>
-  )
+/** Percentage-point difference between two rates, e.g. "+1.2 pts". */
+function points(current: number | null, previous: number | null): string | null {
+  if (current === null || previous === null) return null
+  const diff = (current - previous) * 100
+  return `${diff > 0 ? "+" : diff < 0 ? "−" : "±"}${Math.abs(diff).toFixed(1)} pts`
 }
 
-// ---------------------------------------------------------------------------
-// Sign-ups in the last 24 hours
-// ---------------------------------------------------------------------------
-
-function SignupsWidget() {
-  const current = sum(SIGNUPS_LAST_24H)
-  const previous = sum(SIGNUPS_PREVIOUS_24H)
-  const hours: HourDatum[] = SIGNUPS_LAST_24H.map((value, index) => {
-    const ago = SIGNUPS_LAST_24H.length - 1 - index
-    return { label: ago === 0 ? "Last hour" : `${ago + 1}h ago`, current: value, previous: SIGNUPS_PREVIOUS_24H[index] }
-  })
-  return (
-    <Widget>
-      <WidgetHeader title="Sign-ups, last 24 hours" icon={UserPlusIcon} />
-      <WidgetValue value={formatNumber(current)} delta={change(current, previous)} caption={`vs ${formatNumber(previous)} the day before`} />
-      <HourBars data={hours} currentLabel="Last 24h" previousLabel="Day before" className="h-20 px-(--card-spacing)" />
-      <div className="flex items-center justify-between gap-3 px-(--card-spacing) text-xs text-muted-foreground">
-        <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-1.5 rounded-full bg-chart-lead" aria-hidden />
-          By hour
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="w-3 border-t border-dashed border-chart-line" aria-hidden />
-          Day before
-        </span>
-      </div>
-    </Widget>
-  )
-}
-
-// ---------------------------------------------------------------------------
-// Small widgets
-// ---------------------------------------------------------------------------
-
-function AccountsWidget({ metrics }: { metrics: ReturnType<typeof overviewMetrics> }) {
-  const { accounts } = metrics
-  return (
-    <Widget>
-      <WidgetHeader title="Paying accounts" icon={LayersIcon} />
-      <WidgetValue value={formatNumber(accounts.paying)} delta={change(accounts.paying, accounts.lastMonth)} caption={`vs ${formatNumber(accounts.lastMonth)} last month`} />
-      <StepLines
-        data={accounts.history.map((row) => ({ month: monthLabel(row.month), accounts: row.accounts }))}
-        xKey="month"
-        series={[{ key: "accounts", label: "Paying accounts", color: "var(--chart-lead)" }]}
-        format={(value) => formatNumber(value)}
-        className="h-28 px-(--card-spacing)"
-      />
-    </Widget>
-  )
-}
-
-function RetentionWidget({ metrics }: { metrics: ReturnType<typeof overviewMetrics> }) {
-  const { retention, movement } = metrics
-  const rows = [
-    { label: "Expansion", cents: movement.expansionCents, tone: "bg-chart-lead" },
-    { label: "Contraction", cents: movement.contractionCents, tone: "bg-chart-3" },
-    { label: "Churn", cents: movement.churnCents, tone: "bg-destructive" },
-  ]
-  const largest = Math.max(...rows.map((row) => row.cents), 1)
-  return (
-    <Widget>
-      <WidgetHeader title="Net revenue retention" icon={RefreshCwIcon} />
-      <WidgetValue
-        value={formatPercent(retention.net, { decimals: 1 })}
-        delta={retention.net - retention.previousNet}
-        caption={`${monthLabel(retention.month, true)}, gross ${formatPercent(retention.gross, { decimals: 1 })}`}
-      />
-      <ul className="flex flex-col gap-2.5 px-(--card-spacing) text-sm" aria-label="This month's movements">
-        {rows.map((row) => (
-          <li key={row.label} className="grid grid-cols-[6.5rem_1fr_auto] items-center gap-3">
-            <span className="text-muted-foreground">{row.label}</span>
-            <span className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
-              <span className={cn("block h-full rounded-full", row.tone)} style={{ width: `${(row.cents / largest) * 100}%` }} />
-            </span>
-            <span className="font-mono text-xs tabular-nums">{money(row.cents)}</span>
-          </li>
-        ))}
-      </ul>
-    </Widget>
-  )
-}
-
-function TrialsWidget({ metrics }: { metrics: ReturnType<typeof overviewMetrics> }) {
-  const { trials } = metrics
-  return (
-    <Widget>
-      <WidgetHeader title="New accounts per week" icon={UsersIcon} />
-      <WidgetValue value={formatNumber(trials.thisWeek)} delta={change(trials.thisWeek, trials.lastWeek)} caption={`${formatNumber(trials.open)} trials open now`} />
-      <PillBars data={trials.weekly.map((week) => ({ label: week.label, title: `Week of ${week.label}`, value: week.value }))} highlight="last" format={(value) => `${value} new`} className="h-32 px-(--card-spacing)" barSize={12} />
-    </Widget>
-  )
-}
-
-function UsersWidget({ metrics }: { metrics: ReturnType<typeof overviewMetrics> }) {
-  const { users } = metrics
-  return (
-    <Widget>
-      <WidgetHeader title="New users, last 7 days" icon={UserPlusIcon} />
-      <WidgetValue value={formatNumber(users.newLast7)} delta={change(users.newLast7, users.newPrior7)} caption={`vs ${formatNumber(users.newPrior7)} the 7 days before`} />
-      <PillBars
-        data={users.daily.map((day) => {
-          const date = new Date(`${day.day}T12:00:00Z`)
-          return {
-            label: date.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" }),
-            title: date.toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "short", timeZone: "UTC" }),
-            value: day.users,
-          }
-        })}
-        highlight="last"
-        format={(value) => `${value} users`}
-        className="h-32 px-(--card-spacing)"
-        barSize={18}
-      />
-    </Widget>
-  )
-}
-
-function SeatsWidget({ metrics }: { metrics: ReturnType<typeof overviewMetrics> }) {
-  const { seats } = metrics
-  return (
-    <Widget>
-      <WidgetHeader title="Seats in use" icon={UsersIcon} />
-      <WidgetValue value={formatPercent(seats.used / seats.paid)} delta={null} caption={`${formatNumber(seats.used)} of ${formatNumber(seats.paid)} paid seats`} />
-      <ul className="flex flex-col gap-2.5 px-(--card-spacing) text-sm" aria-label="Seats by plan">
-        {seats.byPlan.map((row, index) => (
-          <li key={row.plan} className="grid grid-cols-[4.5rem_1fr_auto] items-center gap-3">
-            <span className="text-muted-foreground">{row.name}</span>
-            <span className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
-              <span className={cn("block h-full rounded-full", ["bg-chart-lead", "bg-chart-2", "bg-chart-3"][index])} style={{ width: `${Math.min(1, row.used / Math.max(1, row.paid)) * 100}%` }} />
-            </span>
-            <span className="font-mono text-xs tabular-nums">
-              {formatNumber(row.used)}/{formatNumber(row.paid)}
-            </span>
-          </li>
-        ))}
-      </ul>
-      <p className="px-(--card-spacing) text-xs text-muted-foreground">
-        <span className="font-mono text-foreground tabular-nums">{seats.overAccounts}</span> accounts use more seats than they pay for.
-      </p>
-    </Widget>
-  )
-}
-
-// ---------------------------------------------------------------------------
-// Needs attention: live through the data adapter
-// ---------------------------------------------------------------------------
-
-/**
- * Who to show for each account: its owner, or an admin when the owner's
- * portrait is already on a row above, so a short list never repeats a face.
- */
-function pickContacts(accounts: Account[]): Map<string, User> {
-  const shown = new Set<string | null>()
-  const picked = new Map<string, User>()
-  for (const account of accounts) {
-    const candidates = accountContacts(account.id)
-    const contact = candidates.find((candidate) => !shown.has(customerAvatarFor(candidate.name))) ?? candidates[0]
-    if (contact) {
-      shown.add(customerAvatarFor(contact.name))
-      picked.set(account.id, contact)
-    }
-  }
-  return picked
-}
-
-function AttentionWidget() {
-  const query = { filters: { attention: ["past-due", "over-limit"] }, sort: [{ id: "mrrCents", desc: true }], pageSize: 6 }
-  const list = useList<Resources, "accounts">("accounts", query)
-  const retry = useKitMutation((account: Account) => adapter.update("accounts", account.id, { status: "active" }), {
-    success: (account) => ({ title: "Payment collected", description: `${account.name} is up to date.` }),
-    error: "The retry failed",
-    invalidate: ["accounts"],
-  })
-  const raise = useKitMutation(
-    (account: Account) => adapter.update("accounts", account.id, { seatLimit: account.seats, mrrCents: priceCents(account.plan, account.seats) }),
-    {
-      success: (account) => ({ title: "Seat limit raised", description: `${account.name} now pays for ${account.seatLimit} seats, ${wholeMoney(account.mrrCents)} a month.` }),
-      error: "Could not change the limit",
-      invalidate: ["accounts"],
-    }
-  )
-  const atRisk = sum((list.data?.rows ?? []).filter((account) => account.status === "past_due").map((account) => account.mrrCents))
-  const contacts = useMemo(() => pickContacts(list.data?.rows ?? []), [list.data])
-
-  return (
-    <Widget className="gap-0 xl:col-span-2">
-      <WidgetHeader
-        title={
-          <span className="flex items-center gap-2">
-            Needs attention
-            {list.data && <StatusBadge tone={list.data.total ? "danger" : "success"}>{list.data.total} open</StatusBadge>}
-          </span>
-        }
-        action={
-          <Link href="/users?view=over-limit" className={buttonVariants({ variant: "ghost", size: "sm" })}>
-            Review users
-          </Link>
-        }
-      />
-      <p className="px-(--card-spacing) pt-1 pb-3 text-sm text-muted-foreground">
-        Failed payments and accounts over their seat limit, largest first.{" "}
-        {atRisk > 0 && <span className="font-mono text-foreground tabular-nums">{wholeMoney(atRisk)}</span>}
-        {atRisk > 0 && " of MRR on failed cards."}
-      </p>
-      {list.isError ? (
-        <ErrorState error={list.error} onRetry={() => list.refetch()} className="mx-(--card-spacing) mb-(--card-spacing)" />
-      ) : !list.data ? (
-        <div className="flex flex-col gap-2 px-(--card-spacing) pb-(--card-spacing)">
-          {Array.from({ length: 6 }, (_, index) => (
-            <Skeleton key={index} className="h-12" />
-          ))}
-        </div>
-      ) : list.data.rows.length === 0 ? (
-        <EmptyState icon={CheckCircle2Icon} className="mx-(--card-spacing) mb-(--card-spacing)" title="Nothing needs you" description="Every card went through and every account is within its seats." />
-      ) : (
-        <ul className="flex flex-col border-t">
-          {list.data.rows.map((account) => {
-            const pastDue = account.status === "past_due"
-            const pending = (pastDue ? retry : raise).isPending && (pastDue ? retry : raise).variables?.id === account.id
-            const contact = contacts.get(account.id)
-            return (
-              <li key={account.id} className="flex items-center gap-3 border-b px-(--card-spacing) py-3 last:border-b-0">
-                <PersonAvatar name={contact?.name ?? account.name} customer className="size-9" />
-                <div className="flex min-w-0 flex-1 flex-col">
-                  <Link href={`/users?account=${account.id}`} className="truncate text-sm font-medium hover:underline">
-                    {account.name}
-                  </Link>
-                  <span className="truncate text-xs text-muted-foreground">
-                    {contact && <span className="text-foreground/80">{contact.name}</span>}
-                    {contact && " · "}
-                    {PLANS[account.plan].name} plan · {account.industry}
-                  </span>
-                </div>
-                <div className="hidden lg:block">
-                  {pastDue ? <StatusBadge tone="danger">Payment failed</StatusBadge> : <StatusBadge tone="warning">Over seat limit</StatusBadge>}
-                </div>
-                <div className="hidden w-24 text-end font-mono text-sm tabular-nums md:block">
-                  {pastDue ? (
-                    wholeMoney(account.mrrCents)
-                  ) : (
-                    <>
-                      <span className="text-destructive">{account.seats}</span>
-                      <span className="text-muted-foreground"> / {account.seatLimit}</span>
-                    </>
-                  )}
-                </div>
-                <Button variant="outline" size="sm" disabled={pending} onClick={() => (pastDue ? retry : raise).mutate(account)} className="w-28 shrink-0">
-                  {pastDue ? "Retry card" : "Raise limit"}
-                </Button>
-              </li>
-            )
-          })}
-        </ul>
-      )}
-    </Widget>
-  )
-}
-
-// ---------------------------------------------------------------------------
-// Product usage
-// ---------------------------------------------------------------------------
-
-function UsageWidget() {
-  const total = sum(USAGE.flat())
-  const weekday = sum(USAGE.slice(0, 5).flat())
-  const cells = USAGE.flatMap((row, y) => row.map((value, x) => ({ x, y, value })))
-  const peak = cells.reduce((best, cell) => (cell.value > best.value ? cell : best))
-  return (
-    <Widget>
-      <WidgetHeader title="Product usage" icon={LayersIcon} />
-      <WidgetValue value={formatNumber(total * 100, { compact: true })} delta={null} caption="sessions, week of 12 Oct" />
-      <Heatmap rows={USAGE_DAYS} columns={USAGE_HOURS} values={USAGE} format={(value) => `${formatNumber(value * 100)} sessions`} label="Sessions by weekday and two-hour block" className="max-w-2xl px-(--card-spacing)" />
-      <dl className="grid grid-cols-2 gap-3 px-(--card-spacing) text-xs">
-        <div className="flex flex-col gap-0.5">
-          <dt className="text-muted-foreground">Busiest</dt>
-          <dd className="font-mono tabular-nums">
-            {USAGE_DAYS[peak.y]} {USAGE_HOURS[peak.x]}
-          </dd>
-        </div>
-        <div className="flex flex-col gap-0.5">
-          <dt className="text-muted-foreground">On weekdays</dt>
-          <dd className="font-mono tabular-nums">{formatPercent(weekday / total)}</dd>
-        </div>
-      </dl>
-    </Widget>
-  )
-}
-
-// ---------------------------------------------------------------------------
-// Page
-// ---------------------------------------------------------------------------
-
-export function OverviewPage() {
-  const greeting = useGreeting()
-  const metrics = useMemo(() => overviewMetrics(workspace(), DATA_NOW), [])
-  const exportReport = () =>
-    downloadCsv(
-      "chronicle-overview.csv",
-      ["Metric", "Value"],
-      [
-        ["MRR (USD)", (metrics.mrr.now / 100).toFixed(2)],
-        ["Paying accounts", metrics.accounts.paying],
-        ["Net revenue retention", metrics.retention.net.toFixed(4)],
-        ["Active users", metrics.users.active],
-        ...metrics.plans.map((row) => [`MRR ${row.name} (USD)`, (row.mrrCents / 100).toFixed(2)] as [string, string]),
-      ]
-    )
+export function OverviewPage({ data, actor, now }: { data: OverviewData; actor: Actor; now: Date }) {
+  const { period, current, previous, snapshot, workflows } = data
+  const scopeAll = can(actor, "workflows:read_all")
+  const canRun = can(actor, "workflows:execute")
+  const stockAttention = snapshot.lowStock + snapshot.outOfStock
+  const failedRatePoints = points(current.failedRate, previous.failedRate)
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        // The greeting and two buttons share a row only when there is room for both.
-        className="sm:flex-col sm:items-start lg:flex-row lg:items-end"
-        title={`${greeting}, Maya`}
-        description={
-          <>
-            Tuesday, 20 October 2026 · <span className="font-mono tabular-nums">{formatNumber(metrics.users.active)}</span> active users across{" "}
-            <span className="font-mono tabular-nums">{formatNumber(metrics.accounts.paying)}</span> paying accounts
-          </>
-        }
-        actions={
-          <>
-            <Button variant="outline" onClick={exportReport}>
-              <DownloadIcon data-icon="inline-start" />
-              Download report
-            </Button>
-            <Link href="/users" className={buttonVariants()}>
-              <UsersIcon data-icon="inline-start" />
-              Open users
-            </Link>
-          </>
-        }
-      />
-      <div className="grid gap-4 xl:grid-cols-3">
-        <MrrWidget metrics={metrics} />
-        <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-1">
-          <SignupsWidget />
-          <RetentionWidget metrics={metrics} />
+      <PageHeader title="Overview" description={`${period.label}, compared with ${period.previousLabel.toLowerCase()}. Every figure is computed from stored records.`} actions={<RangeControl value={period.range} />} />
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        <StatCard label="Revenue" value={formatMoney(current.revenueCents, { compact: true })} change={change(current.revenueCents, previous.revenueCents)} hint={`Processing, shipped and delivered orders. Before: ${formatMoney(previous.revenueCents, { compact: true })}`} />
+        <StatCard label="Orders" value={formatNumber(current.orders)} change={change(current.orders, previous.orders)} hint={`All orders placed. Before: ${formatNumber(previous.orders)}`} />
+        <StatCard
+          label="Failed-payment rate"
+          value={current.failedRate === null ? "—" : formatPercent(current.failedRate)}
+          hint={
+            current.failedRate === null
+              ? "No transactions in this range"
+              : `${formatNumber(current.failedTransactions)} of ${formatNumber(current.transactions)} transactions${failedRatePoints ? ` · ${failedRatePoints} vs before` : ""}`
+          }
+        />
+        <StatCard label="Open support tickets" value={formatNumber(snapshot.unresolvedTickets)} hint={`Open, in progress or waiting now. ${formatNumber(current.ticketsOpened)} opened in range (before: ${formatNumber(previous.ticketsOpened)})`} />
+        <StatCard label="Low or out of stock" value={formatNumber(stockAttention)} hint={`At or below reorder point now: ${formatNumber(snapshot.lowStock)} low, ${formatNumber(snapshot.outOfStock)} out`} />
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+        <Card className="xl:col-span-2">
+          <CardHeader>
+            <CardTitle>Daily revenue</CardTitle>
+            <CardDescription>Bars: {period.label.toLowerCase()}. Dashed line: the matching day of the period before.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {current.revenueCents === 0 && previous.revenueCents === 0 ? (
+              <p className="py-16 text-center text-sm text-muted-foreground">No revenue recorded in either period.</p>
+            ) : (
+              <RevenueTrendChart data={data.revenueByDay} label={period.label} previousLabel={period.previousLabel} />
+            )}
+          </CardContent>
+        </Card>
+        <ActionItems actor={actor} now={now} data={data} />
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Transactions by status</CardTitle>
+            <CardDescription>
+              {formatNumber(current.transactions)} transactions per day, {formatNumber(current.failedTransactions)} failed.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>{current.transactions === 0 ? <p className="py-16 text-center text-sm text-muted-foreground">No transactions in this range.</p> : <TransactionsChart data={data.transactionsByDay} />}</CardContent>
+        </Card>
+        <OrderStatusCard actor={actor} rows={data.orderStatuses} />
+      </div>
+
+      <TopProductsCard data={data} />
+
+      <section className="flex flex-col gap-4" aria-labelledby="ai-heading">
+        <div className="flex flex-col gap-1">
+          <h2 id="ai-heading" className="font-heading text-lg font-semibold tracking-tight">
+            AI workflows
+          </h2>
+          <p className="text-sm text-muted-foreground">{scopeAll ? "Every user's runs" : "Your runs"} in WebIntentOS, from the workflow and step records.</p>
         </div>
-      </div>
-      {/* Four small cards: two by two until there is room for a row of four, so none is ever left alone. */}
-      <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-4">
-        <AccountsWidget metrics={metrics} />
-        <TrialsWidget metrics={metrics} />
-        <UsersWidget metrics={metrics} />
-        <SeatsWidget metrics={metrics} />
-      </div>
-      <div className="grid gap-4 xl:grid-cols-3">
-        <AttentionWidget />
-        <UsageWidget />
-      </div>
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+          <div className="xl:col-span-2">{workflows.runs === 0 ? <NoRuns allTime={workflows.runsAllTime} awaiting={workflows.awaitingApproval} canRun={canRun} /> : <WorkflowMetricsCard data={data} />}</div>
+          <RecentActivity data={data} now={now} canOpen={canRun} />
+        </div>
+        {canRun && <QuickCommands />}
+      </section>
     </div>
+  )
+}
+
+// ---------------------------------------------------------------------------
+
+function ActionItems({ actor, now, data }: { actor: Actor; now: Date; data: OverviewData }) {
+  const { snapshot } = data
+  const week = lastSevenDays(now)
+  const items = [
+    { label: "Low or out-of-stock products", count: snapshot.lowStock + snapshot.outOfStock, href: "/inventory?stock=low,out", permission: "inventory:read" as const, icon: PackageIcon },
+    { label: "Unresolved support tickets", count: snapshot.unresolvedTickets, href: "/tickets?status=unresolved", permission: "tickets:read" as const, icon: LifeBuoyIcon },
+    { label: "Pending orders", count: snapshot.pendingOrders, href: "/orders?status=pending", permission: "orders:read" as const, icon: ShoppingCartIcon },
+    { label: "Failed transactions, last 7 days", count: snapshot.failedTransactions7d, href: `/transactions?status=failed&from=${week.fromDay}&to=${week.toDay}`, permission: "transactions:read" as const, icon: CreditCardIcon },
+  ]
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Action items</CardTitle>
+        <CardDescription>Current counts, whatever the range.</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-1">
+        {items.map((item) => {
+          const Icon = item.icon
+          const body = (
+            <>
+              <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg", item.count > 0 ? "bg-warning/15 text-warning-foreground dark:text-warning" : "bg-muted text-muted-foreground")}>
+                <Icon className="size-4" />
+              </span>
+              <span className="min-w-0 flex-1 truncate text-sm">{item.label}</span>
+              <span className="font-mono text-sm font-medium tabular-nums">{formatNumber(item.count)}</span>
+            </>
+          )
+          return can(actor, item.permission) ? (
+            <Link key={item.label} href={item.href} className="group flex items-center gap-3 rounded-lg p-2 transition-colors hover:bg-muted">
+              {body}
+              <ArrowRightIcon className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden />
+            </Link>
+          ) : (
+            <div key={item.label} className="flex items-center gap-3 p-2">
+              {body}
+            </div>
+          )
+        })}
+      </CardContent>
+    </Card>
+  )
+}
+
+function OrderStatusCard({ actor, rows }: { actor: Actor; rows: OverviewData["orderStatuses"] }) {
+  const total = rows.reduce((sum, row) => sum + row.count, 0)
+  const max = Math.max(1, ...rows.map((row) => row.count))
+  const linkable = can(actor, "orders:read")
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Order status</CardTitle>
+        <CardDescription>{formatNumber(total)} orders placed in this range, by current status.</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        {total === 0 ? (
+          <p className="py-16 text-center text-sm text-muted-foreground">No orders in this range.</p>
+        ) : (
+          rows.map((row) => {
+            const meta = ORDER_STATUS[row.status]
+            const label = linkable ? (
+              <Link href={`/orders?status=${row.status}`} className="hover:underline">
+                {meta.label}
+              </Link>
+            ) : (
+              meta.label
+            )
+            return (
+              <div key={row.status} className="grid grid-cols-[7rem_1fr_4.5rem] items-center gap-3 text-sm">
+                <span className="truncate">{label}</span>
+                <span className="h-2 overflow-hidden rounded-full bg-muted">
+                  <span className={cn("block h-full rounded-full", BAR_TONE[meta.tone])} style={{ width: `${(row.count / max) * 100}%` }} />
+                </span>
+                <span className="text-end font-mono tabular-nums">
+                  {formatNumber(row.count)} <span className="text-muted-foreground">{formatPercent(row.count / total, { decimals: 0 })}</span>
+                </span>
+              </div>
+            )
+          })
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
+function TopProductsCard({ data }: { data: OverviewData }) {
+  const products = data.topProducts
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Top products</CardTitle>
+        <CardDescription>By revenue from processing, shipped and delivered orders. Each column runs from the period before to this one.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        {products.length === 0 ? (
+          <p className="py-16 text-center text-sm text-muted-foreground">No products sold in this range.</p>
+        ) : (
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[3fr_2fr]">
+            <TopProductsChart data={products} previousLabel={data.period.previousLabel} />
+            <ol className="flex flex-col divide-y text-sm">
+              {products.map((product, index) => {
+                const delta = change(product.revenueCents, product.previousRevenueCents)
+                return (
+                  <li key={product.id} className="flex items-center gap-3 py-2">
+                    <span className="w-4 font-mono text-muted-foreground tabular-nums">{index + 1}</span>
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate font-medium">{product.name}</span>
+                      <span className="font-mono text-xs text-muted-foreground">
+                        {product.sku} · {formatNumber(product.unitsSold)} units
+                      </span>
+                    </span>
+                    <span className="flex flex-col items-end">
+                      <span className="font-mono tabular-nums">{formatMoney(product.revenueCents, { compact: true })}</span>
+                      {delta !== null && <span className={cn("font-mono text-xs tabular-nums", delta >= 0 ? "text-success" : "text-destructive")}>{formatPercent(delta, { signed: true })}</span>}
+                    </span>
+                  </li>
+                )
+              })}
+            </ol>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
+// ---------------------------------------------------------------------------
+
+function Metric({ label, value, hint }: { label: string; value: string; hint: string }) {
+  return (
+    <div className="flex flex-col gap-1 rounded-lg border p-3">
+      <span className="text-xs text-muted-foreground">{label}</span>
+      <span className="font-heading text-xl font-semibold tabular-nums">{value}</span>
+      <span className="text-xs text-muted-foreground">{hint}</span>
+    </div>
+  )
+}
+
+function WorkflowMetricsCard({ data }: { data: OverviewData }) {
+  const w = data.workflows
+  return (
+    <Card className="h-full">
+      <CardHeader>
+        <CardTitle>Workflow metrics</CardTitle>
+        <CardDescription>Runs started {data.period.label.toLowerCase()}.</CardDescription>
+      </CardHeader>
+      <CardContent className="grid grid-cols-2 gap-3 md:grid-cols-3">
+        <Metric label="Runs" value={formatNumber(w.runs)} hint={`${formatNumber(w.completed)} completed`} />
+        <Metric label="Completion rate" value={w.completionRate === null ? "—" : formatPercent(w.completionRate)} hint={w.finished ? `Of ${formatNumber(w.finished)} runs that finished executing` : "No run has finished yet"} />
+        <Metric label="Average duration" value={formatDurationMs(w.averageDurationMs) ?? "—"} hint="Completed runs, start to finish" />
+        <Metric label="Retries recovered" value={formatNumber(w.retriesRecovered)} hint="Steps that failed, retried and completed" />
+        <Metric label="Denied" value={formatNumber(w.denied)} hint="Stopped by a permission check" />
+        <Metric label="Awaiting approval" value={formatNumber(w.awaitingApproval)} hint="Waiting for a decision now" />
+      </CardContent>
+    </Card>
+  )
+}
+
+function NoRuns({ allTime, awaiting, canRun }: { allTime: number; awaiting: number; canRun: boolean }) {
+  return (
+    <Card className="h-full">
+      <Empty>
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <BotIcon />
+          </EmptyMedia>
+          <EmptyTitle>{allTime === 0 ? "No workflows yet" : "No workflows in this range"}</EmptyTitle>
+          <EmptyDescription>
+            {allTime === 0
+              ? "Workflow metrics appear here once objectives have run. Describe what you need in plain language and WebIntentOS plans, checks and runs it."
+              : `There are ${formatNumber(allTime)} runs in total, none started in this range. Pick a longer range or run something new.`}
+            {awaiting > 0 && ` ${formatNumber(awaiting)} ${awaiting === 1 ? "run is" : "runs are"} awaiting approval.`}
+          </EmptyDescription>
+        </EmptyHeader>
+        {canRun && (
+          <EmptyContent>
+            <Button render={<Link href="/studio" />} nativeButton={false}>
+              <SparklesIcon data-icon="inline-start" />
+              Open the Intent Studio
+            </Button>
+          </EmptyContent>
+        )}
+      </Empty>
+    </Card>
+  )
+}
+
+function RecentActivity({ data, now, canOpen }: { data: OverviewData; now: Date; canOpen: boolean }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Recent AI activity</CardTitle>
+        <CardDescription>Latest runs, newest first.</CardDescription>
+        {canOpen && data.recent.length > 0 && (
+          <CardAction>
+            <Button variant="ghost" size="sm" render={<Link href="/history" />} nativeButton={false}>
+              History
+              <ArrowRightIcon data-icon="inline-end" />
+            </Button>
+          </CardAction>
+        )}
+      </CardHeader>
+      <CardContent className="flex flex-col gap-1">
+        {data.recent.length === 0 ? (
+          <p className="py-8 text-center text-sm text-muted-foreground">No runs yet.</p>
+        ) : (
+          data.recent.map((run) => {
+            const visual = WORKFLOW_STATUS[run.status as WorkflowStatus] ?? { label: run.status, tone: "neutral" as const }
+            const body = (
+              <>
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="truncate text-sm font-medium">{run.command}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {formatRelative(run.createdAt, now)}
+                    {data.recent.some((other) => other.userName !== run.userName) ? ` · ${run.userName}` : ""}
+                  </span>
+                </span>
+                <StatusBadge tone={visual.tone}>{visual.label}</StatusBadge>
+              </>
+            )
+            return canOpen ? (
+              <Link key={run.id} href={`/history?run=${run.id}`} className="flex items-center gap-3 rounded-lg p-2 transition-colors hover:bg-muted">
+                {body}
+              </Link>
+            ) : (
+              <div key={run.id} className="flex items-center gap-3 p-2">
+                {body}
+              </div>
+            )
+          })
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
+function QuickCommands() {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Quick commands</CardTitle>
+        <CardDescription>Open the Intent Studio with an objective filled in. Nothing runs until you start it there.</CardDescription>
+      </CardHeader>
+      <CardContent className="grid grid-cols-1 gap-2 md:grid-cols-2">
+        {SUGGESTED_OBJECTIVES.slice(0, 4).map((objective) => (
+          <Button key={objective} variant="outline" className="h-auto justify-start py-2 text-start whitespace-normal" render={<Link href={studioHref(objective)} />} nativeButton={false}>
+            <SparklesIcon data-icon="inline-start" />
+            {objective}
+          </Button>
+        ))}
+      </CardContent>
+    </Card>
   )
 }
