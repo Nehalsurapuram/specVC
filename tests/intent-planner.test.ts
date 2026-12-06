@@ -136,6 +136,6 @@ describe("prompt injection screening", () => {
 describe("search terms", () => {
   it("escapes LIKE wildcards", async () => {
     const { likeTerm } = await import("@/lib/queries/common")
-    expect(likeTerm(" 50%_off\x ")).toBe("%50\%\_off\\x%")
+    expect(likeTerm(String.raw` 50%_off\x `)).toBe(String.raw`%50\%\_off\\x%`)
   })
 })
