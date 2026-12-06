@@ -113,6 +113,7 @@ export const updateOrderStatus = defineTool({
   outputSchema: z.object({ orderId: z.string(), number: z.string(), previousStatus: z.string(), status: z.string() }),
   permissions: ["orders:update"],
   risk: "medium",
+  inputRisk: (input) => (DESTRUCTIVE_ORDER_STATUSES.has(input.status) ? "high" : "medium"),
   kind: "write",
   requiresConfirmation: (input) => DESTRUCTIVE_ORDER_STATUSES.has(input.status),
   async confirmationSummary(input, ctx) {

@@ -5,7 +5,7 @@ import type { RiskLevel } from "@/lib/db/schema"
 import { resolveDateRange } from "@/lib/intent/dates"
 import type { Intent, ProposedStep } from "@/lib/intent/schema"
 import { getTool } from "@/lib/tools/registry"
-import { needsConfirmation, requiredPermissions, type Actor, type AnyTool } from "@/lib/tools/types"
+import { needsConfirmation, requiredPermissions, riskFor, type Actor, type AnyTool } from "@/lib/tools/types"
 import { collectRefs, parseRef, STEP_KEY, type Plan, type PlanStep } from "@/lib/workflow/types"
 
 /**
@@ -401,7 +401,7 @@ function toPlanStep(step: DraftStep, tool: AnyTool): PlanStep {
     input: display,
     dependsOn: step.dependsOn,
     reason: step.reason.slice(0, 200),
-    risk: tool.risk,
+    risk: riskFor(tool, display),
     requiredPermissions: requiredPermissions(tool, display),
     requiresConfirmation: needsConfirmation(tool, display),
     expectedResult: safeExpected(tool, display).slice(0, 240),

@@ -1,0 +1,296 @@
+"use client"
+
+import { create } from "zustand"
+
+import { AppActionSchema, type AppAction } from "@/lib/app-actions/schema"
+import { ApiRequestError, getJson, postJson } from "@/lib/client/fetch"
+import type { StepStatus, WorkflowStatus } from "@/lib/db/schema"
+import type { SerializedError } from "@/lib/workflow/errors"
+import type { WorkflowEvent } from "@/lib/workflow/events"
+
+import type { WorkflowView } from "./types"
+
+/**
+ * The active workflow run, shared by the Intent Studio and the run dock.
+ * It lives outside React pages, so a run keeps streaming while a workflow
+ * navigates the user to another screen.
+ */
+
+export interface LiveStep {
+  status: StepStatus
+  attempt: number
+  maxAttempts: number
+  summary?: string
+  error?: SerializedError
+  verification?: { ok: boolean; message: string } | null
+  nextRetryMs?: number
+  durationMs?: number | null
+}
+
+export interface PendingConfirmation {
+  confirmationId: string
+  stepKey: string
+  riskLevel: string
+  summary: string
+  details: unknown
+  expiresAt: string
+}
+
+type Phase = "idle" | "interpreting" | "streaming" | "settled"
+
+interface RunState {
+  phase: Phase
+  workflow: WorkflowView | null
+  status: WorkflowStatus | null
+  live: Record<string, LiveStep>
+  feed: { at: number; level: "info" | "warn" | "error"; message: string; stepKey?: string }[]
+  confirmation: PendingConfirmation | null
+  message: string | null
+  error: string | null
+  applied: AppAction[]
+  autoApply: boolean
+  dispatcher: ((action: AppAction) => void) | null
+  busy: boolean
+  dockOpen: boolean
+  setDispatcher: (dispatcher: ((action: AppAction) => void) | null) => void
+  setAutoApply: (value: boolean) => void
+  setDockOpen: (value: boolean) => void
+  start: (command: string, options: { simulateFailure: boolean }) => Promise<void>
+  load: (id: string) => Promise<void>
+  run: (id: string) => Promise<void>
+  decide: (decision: "approved" | "rejected") => Promise<void>
+  cancel: () => Promise<void>
+  retry: () => Promise<void>
+  rollback: () => Promise<void>
+  applyAction: (action: AppAction) => void
+  reset: () => void
+}
+
+let controller: AbortController | null = null
+
+function message(error: unknown): string {
+  return error instanceof ApiRequestError || error instanceof Error ? error.message : "Something went wrong."
+}
+
+async function* readEvents(response: Response): AsyncGenerator<WorkflowEvent | { type: "error"; message: string; code: string }> {
+  const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader()
+  let buffer = ""
+  while (true) {
+    const { value, done } = await reader.read()
+    if (done) break
+    buffer += value
+    let boundary = buffer.indexOf("\n\n")
+    while (boundary >= 0) {
+      const chunk = buffer.slice(0, boundary)
+      buffer = buffer.slice(boundary + 2)
+      const data = chunk
+        .split("\n")
+        .filter((line) => line.startsWith("data:"))
+        .map((line) => line.slice(5).trimStart())
+        .join("\n")
+      if (data) {
+        try {
+          yield JSON.parse(data)
+        } catch {
+          // ignore a malformed frame
+        }
+      }
+      boundary = buffer.indexOf("\n\n")
+    }
+  }
+}
+
+export const useRunStore = create<RunState>((set, get) => ({
+  phase: "idle",
+  workflow: null,
+  status: null,
+  live: {},
+  feed: [],
+  confirmation: null,
+  message: null,
+  error: null,
+  applied: [],
+  autoApply: true,
+  dispatcher: null,
+  busy: false,
+  dockOpen: true,
+
+  setDispatcher: (dispatcher) => set({ dispatcher }),
+  setAutoApply: (autoApply) => set({ autoApply }),
+  setDockOpen: (dockOpen) => set({ dockOpen }),
+
+  reset: () => {
+    controller?.abort()
+    controller = null
+    set({ phase: "idle", workflow: null, status: null, live: {}, feed: [], confirmation: null, message: null, error: null, applied: [], busy: false })
+  },
+
+  applyAction: (action) => {
+    const parsed = AppActionSchema.safeParse(action)
+    if (!parsed.success) return
+    get().dispatcher?.(parsed.data)
+    set((state) => ({ applied: [...state.applied, parsed.data] }))
+  },
+
+  async start(command, options) {
+    get().reset()
+    set({ phase: "interpreting", dockOpen: true })
+    try {
+      const response = await postJson<{ workflow: WorkflowView; message: string | null }>("/api/workflows", { command, simulateFailure: options.simulateFailure })
+      set({ workflow: response.workflow, status: response.workflow.status, message: response.message, phase: "settled" })
+      if (response.workflow.status === "planned") await get().run(response.workflow.id)
+    } catch (error) {
+      set({ phase: "idle", error: message(error) })
+    }
+  },
+
+  async load(id) {
+    try {
+      const { workflow } = await getJson<{ workflow: WorkflowView }>(`/api/workflows/${id}`)
+      const pending = workflow.confirmations.find((entry) => entry.status === "pending")
+      const step = pending ? workflow.steps.find((entry) => entry.id === pending.stepId) : undefined
+      set({
+        workflow,
+        status: workflow.status,
+        phase: get().phase === "streaming" ? "streaming" : "settled",
+        message: workflow.status === "denied" || workflow.status === "needs_clarification" ? (workflow.error?.message ?? null) : get().message,
+        confirmation:
+          pending && step && workflow.status === "awaiting_approval"
+            ? { confirmationId: pending.id, stepKey: step.stepKey, riskLevel: pending.riskLevel, summary: pending.summary, details: (pending.details as { preview?: unknown } | null)?.preview ?? null, expiresAt: pending.expiresAt }
+            : null,
+      })
+    } catch (error) {
+      set({ error: message(error) })
+    }
+  },
+
+  async run(id) {
+    controller?.abort()
+    const abort = new AbortController()
+    controller = abort
+    set({ phase: "streaming", error: null, confirmation: null })
+    try {
+      const response = await fetch(`/api/workflows/${id}/run`, { method: "POST", signal: abort.signal, headers: { accept: "text/event-stream" } })
+      if (!response.ok || !response.body) {
+        const body = (await response.json().catch(() => null)) as { error?: { message?: string } } | null
+        throw new Error(body?.error?.message ?? `The run could not start (${response.status}).`)
+      }
+      for await (const event of readEvents(response)) {
+        if (abort.signal.aborted) break
+        switch (event.type) {
+          case "workflow":
+            set({ status: event.status })
+            break
+          case "step":
+            set((state) => ({
+              live: {
+                ...state.live,
+                [event.stepKey]: { status: event.status, attempt: event.attempt, maxAttempts: event.maxAttempts, summary: event.summary ?? state.live[event.stepKey]?.summary, error: event.error, verification: event.verification, nextRetryMs: event.nextRetryMs, durationMs: event.durationMs },
+              },
+            }))
+            break
+          case "log":
+            set((state) => ({ feed: [...state.feed.slice(-199), { at: Date.now(), level: event.level, message: event.message, stepKey: event.stepKey }] }))
+            break
+          case "action":
+            if (get().autoApply) get().applyAction(event.action)
+            break
+          case "confirmation":
+            set({ confirmation: { confirmationId: event.confirmationId, stepKey: event.stepKey, riskLevel: event.riskLevel, summary: event.summary, details: event.details, expiresAt: event.expiresAt }, dockOpen: true })
+            break
+          case "done":
+            set({ status: event.status, message: event.summary })
+            break
+          case "error":
+            set({ error: event.message })
+            break
+        }
+      }
+    } catch (error) {
+      if (!abort.signal.aborted) set({ error: message(error) })
+    } finally {
+      if (controller === abort) {
+        controller = null
+        set({ phase: "settled" })
+        await get().load(id)
+      }
+    }
+  },
+
+  async decide(decision) {
+    const { workflow, confirmation } = get()
+    if (!workflow || !confirmation) return
+    set({ busy: true, error: null })
+    try {
+      const result = await postJson<{ status: WorkflowStatus }>(`/api/workflows/${workflow.id}/confirmations/${confirmation.confirmationId}`, { decision })
+      set({ confirmation: null })
+      if (result.status === "planned") await get().run(workflow.id)
+      else await get().load(workflow.id)
+    } catch (error) {
+      set({ error: message(error) })
+      await get().load(workflow.id)
+    } finally {
+      set({ busy: false })
+    }
+  },
+
+  async cancel() {
+    const { workflow } = get()
+    if (!workflow) return
+    set({ busy: true })
+    try {
+      await postJson(`/api/workflows/${workflow.id}/cancel`)
+      if (get().phase !== "streaming") await get().load(workflow.id)
+    } catch (error) {
+      set({ error: message(error) })
+    } finally {
+      set({ busy: false })
+    }
+  },
+
+  async retry() {
+    const { workflow } = get()
+    if (!workflow) return
+    set({ busy: true, error: null, live: {} })
+    try {
+      await postJson(`/api/workflows/${workflow.id}/retry`)
+      await get().run(workflow.id)
+    } catch (error) {
+      set({ error: message(error) })
+    } finally {
+      set({ busy: false })
+    }
+  },
+
+  async rollback() {
+    const { workflow } = get()
+    if (!workflow) return
+    set({ busy: true, error: null })
+    try {
+      const result = await postJson<{ notes: string[] }>(`/api/workflows/${workflow.id}/rollback`)
+      set({ message: `Rolled back: ${result.notes.join(" ")}` })
+      get().dispatcher?.({ type: "refresh", resources: ["tasks", "inventory", "orders", "tickets", "reports", "metrics"] })
+      await get().load(workflow.id)
+    } catch (error) {
+      set({ error: message(error) })
+    } finally {
+      set({ busy: false })
+    }
+  },
+}))
+
+/** Merges the stored step with live stream updates. */
+export function stepState(workflow: WorkflowView | null, live: Record<string, LiveStep>, stepKey: string) {
+  const stored = workflow?.steps.find((step) => step.stepKey === stepKey)
+  const update = live[stepKey]
+  return {
+    status: (update?.status ?? stored?.status ?? "pending") as StepStatus,
+    attempt: update?.attempt ?? stored?.attempts ?? 0,
+    maxAttempts: update?.maxAttempts ?? stored?.maxAttempts ?? 1,
+    summary: update?.summary ?? stored?.output?._summary,
+    error: update?.error ?? stored?.error ?? undefined,
+    verification: update?.verification ?? (stored?.verification ? { ok: stored.verification.ok, message: stored.verification.message } : null),
+    nextRetryMs: update?.nextRetryMs,
+    durationMs: update?.durationMs ?? stored?.durationMs ?? null,
+  }
+}

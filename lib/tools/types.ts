@@ -68,6 +68,8 @@ export interface ToolDefinition<I extends z.ZodType = z.ZodType, O extends z.Zod
   /** Extra permissions that depend on the input, e.g. the page a navigation opens. */
   inputPermissions?: (input: z.infer<I>) => Permission[]
   risk: RiskLevel
+  /** Raises the risk for particular inputs, e.g. cancelling an order. */
+  inputRisk?: (input: z.infer<I>) => RiskLevel
   /** Writes change business data: they get idempotency keys, verification and optional compensation. */
   kind: "read" | "write" | "ui"
   /** Explicit user confirmation before the step runs. A function decides per input. */
@@ -97,6 +99,10 @@ export function defineTool<I extends z.ZodType, O extends z.ZodType>(definition:
 /** Every permission a step with this input needs. */
 export function requiredPermissions(tool: AnyTool, input: unknown): Permission[] {
   return [...new Set([...tool.permissions, ...(tool.inputPermissions?.(input) ?? [])])]
+}
+
+export function riskFor(tool: AnyTool, input: unknown): RiskLevel {
+  return tool.inputRisk?.(input) ?? tool.risk
 }
 
 export function needsConfirmation(tool: AnyTool, input: unknown): boolean {

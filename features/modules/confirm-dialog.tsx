@@ -32,6 +32,7 @@ export function ConfirmDialog({
   error,
   onConfirm,
   wide = false,
+  confirmDisabled = false,
   children,
 }: {
   open: boolean
@@ -44,6 +45,7 @@ export function ConfirmDialog({
   error?: Error | null
   onConfirm: () => void
   wide?: boolean
+  confirmDisabled?: boolean
   children?: React.ReactNode
 }) {
   return (
@@ -62,7 +64,7 @@ export function ConfirmDialog({
         )}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
-          <AlertDialogAction variant={destructive ? "destructive" : "default"} disabled={pending} onClick={onConfirm}>
+          <AlertDialogAction variant={destructive ? "destructive" : "default"} disabled={pending || confirmDisabled} onClick={onConfirm}>
             {pending && <Spinner data-icon="inline-start" />}
             {confirmLabel}
           </AlertDialogAction>

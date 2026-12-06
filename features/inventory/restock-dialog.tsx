@@ -33,43 +33,34 @@ const PRIORITY_ITEMS = Object.fromEntries(TASK_PRIORITIES.map((priority) => [pri
  * purchase cost. Only "Create" sends the action, with `confirmed: true`.
  */
 export function RestockDialog({ productIds, onOpenChange, onDone }: { productIds: string[] | null; onOpenChange: (open: boolean) => void; onDone: (output: RestockOutput) => void }) {
-  const open = productIds !== null
+  if (!productIds) return null
+  return <RestockConfirm key={productIds.join(",")} productIds={productIds} onOpenChange={onOpenChange} onDone={onDone} />
+}
+
+function RestockConfirm({ productIds, onOpenChange, onDone }: { productIds: string[]; onOpenChange: (open: boolean) => void; onDone: (output: RestockOutput) => void }) {
   const [quantities, setQuantities] = useState<Record<string, string>>({})
   const [priority, setPriority] = useState<string>("high")
 
   const restock = useKitMutation(
     (input: { productIds: string[]; quantities: Record<string, number>; priority: string }) => adapter.action<ActionResult<RestockOutput>>("inventory", "restock", { ...input, confirmed: true }).then((result) => result.output),
-    {
-      success: (output) => ({
-        title: output.created.length ? `Created ${plural(output.created.length, "restock task")}` : "No new restock tasks",
-        description: output.skipped.length ? `${plural(output.skipped.length, "product")} skipped: already ${output.skipped.length === 1 ? "has" : "have"} an open restock task.` : "They are on the Restock tasks tab.",
-      }),
-      invalidate: ["inventory", "tasks"],
-    }
+    { invalidate: ["inventory", "tasks"] }
   )
 
-  const products = useList<Resources, "inventory">("inventory", { page: 1, pageSize: MAX_PRODUCTS, filters: { ids: productIds ?? ["none"] } })
-  const rows = open ? (products.data?.rows ?? []) : []
+  const products = useList<Resources, "inventory">("inventory", { page: 1, pageSize: MAX_PRODUCTS, filters: { ids: productIds } })
+  const rows = products.data?.rows ?? []
   const quantityOf = (id: string, fallback: number) => quantities[id] ?? String(fallback)
   const invalid = rows.filter((row) => {
     const value = Number(quantityOf(row.id, row.reorderQuantity))
     return !Number.isInteger(value) || value < 1 || value > MAX_QUANTITY
   })
-  const tooMany = (productIds?.length ?? 0) > MAX_PRODUCTS
+  const tooMany = productIds.length > MAX_PRODUCTS
   const cost = rows.reduce((sum, row) => sum + Number(quantityOf(row.id, row.reorderQuantity) || 0) * row.costCents, 0)
   const alreadyOpen = rows.filter((row) => row.openRestockTasks > 0).length
 
-  const close = (next: boolean) => {
-    if (!next) {
-      setQuantities({})
-      setPriority("high")
-      restock.reset()
-    }
-    onOpenChange(next)
-  }
+  const close = (next: boolean) => onOpenChange(next)
 
   const confirm = () => {
-    if (!productIds || tooMany || invalid.length > 0 || rows.length === 0) return
+    if (tooMany || invalid.length > 0 || rows.length === 0) return
     restock.mutate(
       { productIds: rows.map((row) => row.id), quantities: Object.fromEntries(rows.map((row) => [row.id, Number(quantityOf(row.id, row.reorderQuantity))])), priority },
       {
@@ -83,22 +74,23 @@ export function RestockDialog({ productIds, onOpenChange, onDone }: { productIds
 
   return (
     <ConfirmDialog
-      open={open}
+      open
       onOpenChange={close}
       wide
-      title={`Create ${plural(productIds?.length ?? 0, "restock task")}?`}
+      title={`Create ${plural(productIds.length, "restock task")}?`}
       description={tooMany ? `One request can cover at most ${MAX_PRODUCTS} products. Select fewer products and try again.` : "Each product gets one purchasing task for the quantity below. Products that already have an open restock task are skipped."}
       confirmLabel="Create tasks"
       pending={restock.isPending}
       error={restock.error}
+      confirmDisabled={tooMany || invalid.length > 0 || rows.length === 0}
       onConfirm={confirm}
     >
       {!tooMany && (
         <div className="flex flex-col gap-3">
           <div className="max-h-72 overflow-y-auto rounded-lg border">
-            {products.isPending && open ? (
+            {products.isPending ? (
               <div className="flex flex-col gap-2 p-3">
-                {Array.from({ length: Math.min(productIds?.length ?? 1, 5) }, (_, index) => (
+                {Array.from({ length: Math.min(productIds.length, 5) }, (_, index) => (
                   <Skeleton key={index} className="h-9" />
                 ))}
               </div>
