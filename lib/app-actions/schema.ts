@@ -14,16 +14,16 @@ import { z } from "zod"
 export const PAGES = {
   overview: { path: "/overview", title: "Overview", params: ["range"] },
   studio: { path: "/studio", title: "Intent Studio", params: ["prompt", "run"] },
-  workflows: { path: "/workflows", title: "Workflows", params: [] },
-  transactions: { path: "/transactions", title: "Transactions", params: ["q", "status", "method", "from", "to", "sort", "page", "size"] },
-  customers: { path: "/customers", title: "Customers", params: ["q", "segment", "status", "tickets", "sort", "page", "size"] },
-  orders: { path: "/orders", title: "Orders", params: ["q", "status", "channel", "from", "to", "sort", "page", "size"] },
-  inventory: { path: "/inventory", title: "Inventory", params: ["q", "category", "stock", "tab", "sort", "page", "size"] },
-  tickets: { path: "/tickets", title: "Support Tickets", params: ["q", "status", "priority", "sort", "page", "size"] },
+  workflows: { path: "/workflows", title: "Workflows", params: ["tab"] },
+  transactions: { path: "/transactions", title: "Transactions", params: ["q", "status", "method", "type", "customer", "from", "to", "sort", "page", "size", "open", "selected"] },
+  customers: { path: "/customers", title: "Customers", params: ["q", "segment", "status", "tickets", "sort", "page", "size", "open", "selected"] },
+  orders: { path: "/orders", title: "Orders", params: ["q", "status", "channel", "customer", "from", "to", "sort", "page", "size", "open", "selected"] },
+  inventory: { path: "/inventory", title: "Inventory", params: ["q", "category", "stock", "tab", "sort", "page", "size", "open", "selected"] },
+  tickets: { path: "/tickets", title: "Support Tickets", params: ["q", "status", "priority", "customer", "sort", "page", "size", "open", "selected"] },
   reports: { path: "/reports", title: "Reports", params: ["report"] },
-  history: { path: "/history", title: "Execution History", params: ["q", "status", "from", "to", "run"] },
-  audit: { path: "/audit", title: "Audit Logs", params: ["q", "status", "action", "user", "workflow", "from", "to"] },
-  users: { path: "/users", title: "Users & Permissions", params: ["q", "role", "status"] },
+  history: { path: "/history", title: "Execution History", params: ["q", "status", "from", "to", "run", "page"] },
+  audit: { path: "/audit", title: "Audit Logs", params: ["q", "status", "action", "user", "workflow", "source", "from", "to", "page"] },
+  users: { path: "/users", title: "Users & Permissions", params: ["q", "role", "status", "tab"] },
   settings: { path: "/settings", title: "Settings", params: [] },
 } as const satisfies Record<string, { path: string; title: string; params: readonly string[] }>
 
@@ -50,7 +50,7 @@ export const DATA_RESOURCES = [...RECORD_RESOURCES, "inventory", "workflows", "a
 
 const paramValue = z
   .string()
-  .max(160)
+  .max(600)
   .regex(/^[\p{L}\p{N} _.,:@'&+-]*$/u, "Unsupported characters in a page parameter")
 const recordId = z.string().regex(/^[a-z]{2,5}_[a-z0-9]{3,32}$/, "Not a record id")
 
