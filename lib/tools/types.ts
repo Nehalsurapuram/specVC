@@ -1,0 +1,93 @@
+import type { z } from "zod"
+
+import type { AppAction } from "@/lib/app-actions/schema"
+import type { Permission } from "@/lib/auth/permissions"
+import type { Database } from "@/lib/db/client"
+import type { RiskLevel, RoleId } from "@/lib/db/schema"
+import type { IntentModule } from "@/lib/intent/schema"
+import type { RetryPolicy } from "@/lib/workflow/errors"
+
+/** The signed-in user a tool runs as. Permissions are loaded from the database for every request. */
+export interface Actor {
+  id: string
+  name: string
+  email: string
+  role: RoleId
+  permissions: ReadonlySet<Permission>
+}
+
+export interface ToolContext {
+  db: Database
+  actor: Actor
+  /** Present when the tool runs inside a workflow; absent for direct UI actions. */
+  workflowId?: string
+  stepId?: string
+  /** Stable per step and input: write tools use it so a retry or resume never applies a change twice. */
+  idempotencyKey: string
+  now: Date
+  signal: AbortSignal
+  log: (message: string, data?: unknown) => void
+}
+
+export interface PreconditionResult {
+  ok: boolean
+  /** Why it failed, shown to the user. */
+  reason?: string
+  /** "not_found" and "precondition_failed" are permanent; nothing is retried. */
+  kind?: "precondition_failed" | "not_found" | "missing_information"
+}
+
+export interface VerificationResult {
+  ok: boolean
+  /** What the engine expected to find after the action. */
+  expected: unknown
+  /** What it actually found when it re-read the database. */
+  actual: unknown
+  message: string
+}
+
+/** What a tool returns on success, besides its typed output. */
+export interface ToolEffects {
+  /** Typed application actions for the client to apply (navigation, filters, selection). */
+  actions?: AppAction[]
+  /** For the audit trail on write tools. */
+  previousState?: unknown
+  newState?: unknown
+  /** One-line human summary shown in the workflow node and history. */
+  summary: string
+}
+
+export interface ToolDefinition<I extends z.ZodType = z.ZodType, O extends z.ZodType = z.ZodType> {
+  name: string
+  title: string
+  description: string
+  module: IntentModule | "navigation"
+  inputSchema: I
+  outputSchema: O
+  permissions: Permission[]
+  risk: RiskLevel
+  /** Writes change business data: they get idempotency keys, verification and optional compensation. */
+  kind: "read" | "write" | "ui"
+  /** Explicit user confirmation before the step runs. A function decides per input. */
+  requiresConfirmation: boolean | ((input: z.infer<I>) => boolean)
+  /** Describes what will happen, shown in the approval card. */
+  confirmationSummary?: (input: z.infer<I>, ctx: ToolContext) => Promise<{ summary: string; details?: unknown }>
+  retry: RetryPolicy
+  timeoutMs: number
+  /** What the planner expects this step to produce, shown before execution. */
+  expectedResult: (input: z.infer<I>) => string
+  preconditions?: (input: z.infer<I>, ctx: ToolContext) => Promise<PreconditionResult>
+  execute: (input: z.infer<I>, ctx: ToolContext) => Promise<{ output: z.infer<O>; effects: ToolEffects }>
+  /** Re-reads the database or application state and compares it with what the step promised. */
+  verify?: (input: z.infer<I>, output: z.infer<O>, ctx: ToolContext) => Promise<VerificationResult>
+  /** Undoes a completed write when a later step fails, or on an explicit rollback. */
+  compensate?: (input: z.infer<I>, output: z.infer<O>, ctx: ToolContext) => Promise<{ summary: string; restored?: unknown }>
+}
+
+/** Erased form used by the registry and the engine. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type AnyTool = ToolDefinition<any, any>
+
+export function defineTool<I extends z.ZodType, O extends z.ZodType>(definition: ToolDefinition<I, O>): ToolDefinition<I, O> {
+  return definition
+}
