@@ -1,0 +1,50 @@
+import "server-only"
+
+import { detectInjection, normalizeCommand } from "@/lib/security/injection"
+
+import { interpretWithModel, InterpreterUnavailable } from "./llm"
+import { clarification, interpretWithRules } from "./rules"
+import type { Intent, ProposedStep } from "./schema"
+
+export interface InterpretResult {
+  command: string
+  intent: Intent
+  proposedPlan: ProposedStep[]
+  /** "rules" or "llm:<provider>:<model>". */
+  interpreter: string
+  /** Why the model was not used, when one is configured. */
+  fallbackReason: string | null
+  /** Set when the command was refused as an injection attempt. */
+  injection: string[] | null
+}
+
+/**
+ * Turns a raw command into a validated intent. The command is normalized and
+ * screened first; a flagged command is never sent to the model and becomes a
+ * clarification the user has to rephrase.
+ */
+export async function interpret(raw: string, signal?: AbortSignal): Promise<InterpretResult> {
+  const command = normalizeCommand(raw)
+  if (!command) return { command, intent: clarification("", "Describe what you want to accomplish."), proposedPlan: [], interpreter: "rules", fallbackReason: null, injection: null }
+
+  const injection = detectInjection(command)
+  if (injection.flagged) {
+    return {
+      command,
+      intent: clarification(command, `This request was not run because it ${injection.reasons.join(" and ")}. Describe the business outcome you want instead, for example "Show pending orders".`),
+      proposedPlan: [],
+      interpreter: "rules",
+      fallbackReason: null,
+      injection: injection.reasons,
+    }
+  }
+
+  try {
+    const { interpretation, label } = await interpretWithModel(command, signal)
+    return { command, intent: interpretation.intent, proposedPlan: interpretation.proposedPlan, interpreter: label, fallbackReason: null, injection: null }
+  } catch (error) {
+    const reason = error instanceof InterpreterUnavailable ? null : error instanceof Error ? `The model call failed (${error.name}); used the rule interpreter.` : "The model call failed; used the rule interpreter."
+    if (reason) console.warn("[intent] model interpretation failed:", error instanceof Error ? error.message : error)
+    return { command, intent: interpretWithRules(command), proposedPlan: [], interpreter: "rules", fallbackReason: reason, injection: null }
+  }
+}

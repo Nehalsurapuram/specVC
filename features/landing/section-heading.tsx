@@ -1,10 +1,6 @@
-import { IMAGES, largestSrc, srcSetOf } from "@/lib/images"
 import { cn } from "@/lib/utils"
 
-/** The Chronicle screens the landing page shows, each in light and dark. */
-export type LandingScreen = "overview" | "analytics" | "users" | "tasks"
-
-/** The small pill, heading and lede every landing section opens with (v2's rhythm). */
+/** The small pill, heading and lede every landing section opens with. */
 export function SectionHeading({
   eyebrow,
   title,
@@ -40,7 +36,7 @@ export function Section({ id, className, children, labelledBy }: { id?: string; 
   )
 }
 
-/** v2's dot grid, faded at the edges. Tokens only, no image. */
+/** A dot grid, faded at the edges. Tokens only, no image. */
 export function DotGrid({ className }: { className?: string }) {
   return (
     <div
@@ -50,57 +46,5 @@ export function DotGrid({ className }: { className?: string }) {
         className
       )}
     />
-  )
-}
-
-/** A real Chronicle screen in light and dark. Only the one for the current theme shows (a display: none image is not read out), and the hidden one is lazy, so it is not fetched. */
-export function Screenshot({
-  name,
-  alt,
-  sizes,
-  width,
-  height,
-  priority = false,
-  className,
-}: {
-  /** The screen in lib/images.ts, e.g. "users" for landing/users-light and landing/users-dark. */
-  name: LandingScreen
-  alt: string
-  sizes: string
-  width: number
-  height: number
-  priority?: boolean
-  className?: string
-}) {
-  const light = IMAGES[`landing/${name}-light`]
-  const dark = IMAGES[`landing/${name}-dark`]
-  return (
-    <>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={largestSrc(light)}
-        srcSet={srcSetOf(light)}
-        sizes={sizes}
-        alt={alt}
-        width={width}
-        height={height}
-        loading={priority ? "eager" : "lazy"}
-        fetchPriority={priority ? "high" : undefined}
-        decoding="async"
-        className={cn("block h-auto w-full dark:hidden", className)}
-      />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={largestSrc(dark)}
-        srcSet={srcSetOf(dark)}
-        sizes={sizes}
-        alt={alt}
-        width={width}
-        height={height}
-        loading="lazy"
-        decoding="async"
-        className={cn("hidden h-auto w-full dark:block", className)}
-      />
-    </>
   )
 }

@@ -1,10 +1,7 @@
 import Link from "next/link"
 
-import { Separator } from "@/components/ui/separator"
-import { REPO } from "@/features/demo/config"
-
-import { NewsletterForm } from "./newsletter-form"
 import { BrandCredit, BrandLogo } from "@/components/chronicle/brand-logo"
+import { Separator } from "@/components/ui/separator"
 import { BRAND } from "@/config/brand"
 
 type FooterLink = { label: string; href: string }
@@ -13,28 +10,24 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
   {
     title: "Product",
     links: [
-      { label: "Features", href: "#features" },
-      { label: "Pricing", href: "#pricing" },
-      { label: "Customers", href: "#customers" },
-      { label: "Dashboard", href: "/" },
+      { label: "How it works", href: "#how-it-works" },
+      { label: "Capabilities", href: "#capabilities" },
+      { label: "Workflows", href: "#workflows" },
     ],
   },
   {
-    title: "Company",
+    title: "Trust",
     links: [
-      { label: "About", href: "#about" },
-      { label: "Team", href: "#team" },
-      { label: "Journal", href: "#journal" },
-      { label: "Contact", href: "#contact" },
+      { label: "Security", href: "#security" },
+      { label: "Technology", href: "#technology" },
+      { label: "FAQ", href: "#faq" },
     ],
   },
   {
-    title: "Account",
+    title: "App",
     links: [
       { label: "Sign in", href: "/sign-in" },
-      { label: "Create an account", href: "/sign-up" },
-      { label: "Reset password", href: "/forgot-password" },
-      { label: "FAQ", href: "#faq" },
+      { label: "Launch app", href: "/overview" },
     ],
   },
 ]
@@ -59,8 +52,7 @@ export function Footer() {
         <div className="grid gap-10 lg:grid-cols-[1.4fr_repeat(3,1fr)]">
           <div className="flex max-w-sm flex-col gap-4">
             <BrandLogo />
-            <p className="text-sm text-pretty text-muted-foreground">{BRAND.tagline}. Get the journal once a month.</p>
-            <NewsletterForm />
+            <p className="text-sm text-pretty text-muted-foreground">{BRAND.tagline}.</p>
           </div>
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:col-span-3">
             {COLUMNS.map((column) => (
@@ -79,13 +71,7 @@ export function Footer() {
         </div>
         <Separator className="my-8" />
         <div className="flex flex-col gap-2 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <p>
-            {BRAND.name} is the sample product in the{" "}
-            <a href={REPO} target="_blank" rel="noopener noreferrer" className="font-medium text-foreground underline-offset-4 hover:underline">
-              {BRAND.name} template
-            </a>
-            , free and MIT licensed.
-          </p>
+          <p>All business data shown in {BRAND.name} is synthetic.</p>
           <BrandCredit />
         </div>
       </div>

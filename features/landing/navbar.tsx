@@ -12,13 +12,14 @@ import { LandingCustomizer } from "./landing-customizer"
 import { cn } from "@/lib/utils"
 
 import { BrandLogo } from "@/components/chronicle/brand-logo"
+import { BRAND } from "@/config/brand"
 
 export const NAV_LINKS = [
-  { label: "Product", href: "#features" },
-  { label: "Customers", href: "#customers" },
-  { label: "Pricing", href: "#pricing" },
+  { label: "How it works", href: "#how-it-works" },
+  { label: "Capabilities", href: "#capabilities" },
+  { label: "Workflows", href: "#workflows" },
+  { label: "Security", href: "#security" },
   { label: "FAQ", href: "#faq" },
-  { label: "Contact", href: "#contact" },
 ]
 
 function ThemeToggle() {
@@ -37,7 +38,7 @@ export function LandingNavbar() {
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border/60 bg-background/80 backdrop-blur-xl">
       <div className="mx-auto flex h-14 w-full max-w-7xl items-center gap-6 px-4 sm:px-6 lg:px-8">
-        <a href="#top" className="rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50" aria-label="Chronicle home">
+        <a href="#top" className="rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50" aria-label={`${BRAND.name} home`}>
           <BrandLogo />
         </a>
 
@@ -61,8 +62,8 @@ export function LandingNavbar() {
             <Link href="/sign-in" className={buttonVariants({ variant: "ghost" })}>
               Sign in
             </Link>
-            <Link href="/" className={buttonVariants()}>
-              Open the dashboard
+            <Link href="/overview" className={buttonVariants()}>
+              Launch app
             </Link>
           </div>
           <Sheet open={open} onOpenChange={setOpen}>
@@ -84,8 +85,8 @@ export function LandingNavbar() {
               </nav>
               <Separator />
               <div className="flex flex-col gap-2 p-4">
-                <Link href="/" className={cn(buttonVariants({ size: "lg" }), "w-full")}>
-                  Open the dashboard
+                <Link href="/overview" className={cn(buttonVariants({ size: "lg" }), "w-full")}>
+                  Launch app
                 </Link>
                 <Link href="/sign-in" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "w-full")}>
                   Sign in
