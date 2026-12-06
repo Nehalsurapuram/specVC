@@ -1,23 +1,19 @@
-import { ChronicleMark } from "@/components/chronicle/logo"
+import { WebIntentMark } from "@/components/chronicle/logo"
 
 /**
- * The product's identity, in one place. Every surface (sidebar workspace
- * switcher, landing header and footer, auth pages, error pages) reads the
- * name, mark and tagline from here. To rebrand: change these, swap the mark
- * component and replace app/icon.svg.
+ * The product's identity, in one place. Sidebar, landing header and footer,
+ * sign-in and error pages read the name, mark and tagline from here.
  *
- * `credits` is the small "by ShadcnStore" line in the landing footer, the
- * sidebar and the auth pages. Set `show: false` to remove all of them.
+ * `credits` acknowledges the MIT-licensed dashboard template this app is built
+ * on (see LICENSE). It appears in the landing footer.
  */
 export const BRAND = {
-  name: "Chronicle",
-  tagline: "The admin for your subscription business",
-  mark: ChronicleMark,
+  name: "WebIntentOS",
+  tagline: "Intent-based web navigation for business operations",
+  mark: WebIntentMark,
   credits: {
     show: true,
     by: "ShadcnStore",
-    // Tagged so ShadcnStore can count visits from the credit; change or drop the tags freely.
-    // The public demo shares ShadcnStore's analytics, where tags would split the visit, so it links plain.
-    href: process.env.NEXT_PUBLIC_DEMO === "1" ? "https://shadcnstore.com" : "https://shadcnstore.com/?utm_source=chronicle&utm_medium=credit&utm_campaign=chronicle",
+    href: "https://shadcnstore.com",
   },
 }

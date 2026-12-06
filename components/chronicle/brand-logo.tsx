@@ -15,7 +15,7 @@ export function BrandLogo({ className, markClassName }: { className?: string; ma
 }
 
 /** "Template by ShadcnStore" (or another label): the small credit. Renders nothing when BRAND.credits.show is false. */
-export function BrandCredit({ label = "Template by", className }: { label?: string; className?: string }) {
+export function BrandCredit({ label = "Built on the dashboard template by", className }: { label?: string; className?: string }) {
   if (!BRAND.credits.show) {
     return null
   }

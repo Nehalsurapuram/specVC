@@ -1,93 +1,71 @@
 import {
   BarChart3Icon,
-  BellIcon,
-  CalendarDaysIcon,
-  CheckSquareIcon,
-  CircleHelpIcon,
-  GlobeIcon,
+  BotIcon,
+  BoxesIcon,
+  CreditCardIcon,
+  FileTextIcon,
+  HistoryIcon,
   LayoutDashboardIcon,
-  LockKeyholeIcon,
-  MailIcon,
-  MessagesSquareIcon,
+  LifeBuoyIcon,
+  ScrollTextIcon,
   SettingsIcon,
-  SparklesIcon,
-  TagIcon,
-  TriangleAlertIcon,
+  ShieldCheckIcon,
+  ShoppingCartIcon,
   UsersIcon,
+  WorkflowIcon,
 } from "lucide-react"
 
-import { ShadcnStoreMark } from "@/components/chronicle/shadcnstore-mark"
-import { BRAND } from "@/config/brand"
-import { authPath, type AuthScreen, type AuthVariant } from "@/features/auth/auth-paths"
-import { showGoFurther } from "@/features/demo/config"
+import type { Permission } from "@/lib/auth/permissions"
 import type { NavGroup, NavLink } from "@/kit/shell/types"
-import type { LucideIcon } from "lucide-react"
 
-const AUTH_SCREENS: [AuthScreen, string][] = [
-  ["sign-in", "Sign in"],
-  ["sign-up", "Sign up"],
-  ["forgot-password", "Forgot password"],
-]
-const AUTH_LAYOUTS: AuthVariant[] = [1, 2, 3]
-
-/** Every auth screen in each of its three layouts (features/auth/auth-variant.tsx). */
-const AUTH_PAGES: NavLink[] = AUTH_SCREENS.flatMap(([screen, title]) =>
-  AUTH_LAYOUTS.map((variant) => ({ title: `${title} ${variant}`, href: authPath(screen, variant) }))
-)
-
-const ERROR_PAGES: NavLink[] = [
-  { title: "Unauthorized", href: "/errors/unauthorized" },
-  { title: "Forbidden", href: "/errors/forbidden" },
-  { title: "Not found", href: "/errors/not-found" },
-  { title: "Server error", href: "/errors/internal-server-error" },
-  { title: "Maintenance", href: "/errors/under-maintenance" },
-]
+/** A nav link with the permission needed to open it. Hidden links are refused by the server anyway. */
+export type AppNavLink = NavLink & { permission?: Permission }
+export type AppNavGroup = { label?: string; items: AppNavLink[] }
 
 /**
  * One list drives the sidebar, the top nav, ⌘K and the G shortcuts
- * (G then the letter jumps to the page). Add a page here and it appears
- * everywhere at once. A link with `items` folds in the sidebar and opens
- * by itself on any page inside it.
+ * (G then the letter jumps to the page). The shell filters it by role.
  */
-export const NAV: NavGroup[] = [
+export const NAV: AppNavGroup[] = [
   {
     items: [
-      { title: "Overview", href: "/", icon: LayoutDashboardIcon, shortcut: "o" },
-      { title: "Analytics", href: "/analytics", icon: BarChart3Icon, shortcut: "a" },
+      { title: "Overview", href: "/overview", icon: LayoutDashboardIcon, shortcut: "o", permission: "dashboard:read" },
+      { title: "Intent Studio", href: "/studio", icon: BotIcon, shortcut: "i", permission: "workflows:execute" },
+      { title: "Workflows", href: "/workflows", icon: WorkflowIcon, shortcut: "w", permission: "workflows:execute" },
     ],
   },
   {
-    label: "Workspace",
+    label: "Operations",
     items: [
-      { title: "Users", href: "/users", icon: UsersIcon, shortcut: "u" },
-      { title: "Tasks", href: "/tasks", icon: CheckSquareIcon, shortcut: "t", badge: "tasks" },
+      { title: "Transactions", href: "/transactions", icon: CreditCardIcon, shortcut: "t", permission: "transactions:read" },
+      { title: "Customers", href: "/customers", icon: UsersIcon, shortcut: "c", permission: "customers:read" },
+      { title: "Orders", href: "/orders", icon: ShoppingCartIcon, shortcut: "r", permission: "orders:read", badge: "orders" },
+      { title: "Inventory", href: "/inventory", icon: BoxesIcon, shortcut: "v", permission: "inventory:read", badge: "inventory" },
+      { title: "Support Tickets", href: "/tickets", icon: LifeBuoyIcon, shortcut: "k", permission: "tickets:read", badge: "tickets" },
+      { title: "Reports", href: "/reports", icon: BarChart3Icon, shortcut: "p", permission: "reports:read" },
     ],
   },
   {
-    label: "Apps",
+    label: "Governance",
     items: [
-      { title: "Mail", href: "/mail", icon: MailIcon, shortcut: "m", badge: "mail" },
-      { title: "Chat", href: "/chat", icon: MessagesSquareIcon, shortcut: "c" },
-      { title: "Calendar", href: "/calendar", icon: CalendarDaysIcon, shortcut: "l" },
-    ],
-  },
-  {
-    label: "Pages",
-    items: [
-      { title: "Pricing", href: "/pricing", icon: TagIcon, shortcut: "p" },
-      { title: "FAQs", href: "/faqs", icon: CircleHelpIcon, shortcut: "f" },
-      { title: "Landing", href: "/landing", icon: GlobeIcon },
-      { title: "Auth pages", href: "/sign-in", icon: LockKeyholeIcon, items: AUTH_PAGES, expandOnly: true },
-      { title: "Errors", href: "/errors/not-found", icon: TriangleAlertIcon, items: ERROR_PAGES, expandOnly: true },
+      { title: "Execution History", href: "/history", icon: HistoryIcon, shortcut: "e", permission: "workflows:execute" },
+      { title: "Audit Logs", href: "/audit", icon: ScrollTextIcon, shortcut: "a", permission: "audit:read" },
+      { title: "Users & Permissions", href: "/users", icon: ShieldCheckIcon, shortcut: "u", permission: "users:read" },
     ],
   },
 ]
 
-export const SECONDARY_NAV: NavLink[] = [
-  { title: "Notifications", href: "/notifications", icon: BellIcon, shortcut: "n" },
+export const SECONDARY_NAV: AppNavLink[] = [
   { title: "Settings", href: "/settings", icon: SettingsIcon, shortcut: "s" },
-  // The public demo and `pnpm dev` only: what the paid templates add (features/demo). `pnpm build` never shows it.
-  ...(showGoFurther ? [{ title: "Go further", href: "/go-further", icon: SparklesIcon }] : []),
-  // The template credit (config/brand.ts, credits.show). A plain link, so it never gets a G shortcut.
-  ...(BRAND.credits.show ? [{ title: `Built with ${BRAND.credits.by}`, href: BRAND.credits.href, icon: ShadcnStoreMark as unknown as LucideIcon }] : []),
+  { title: "Documentation", href: "/workflows?tab=tools", icon: FileTextIcon, permission: "workflows:execute" },
 ]
+
+/** The nav a user with these permissions may see. */
+export function navFor(permissions: ReadonlySet<string>): { nav: NavGroup[]; secondary: NavLink[] } {
+  const allowed = (link: AppNavLink) => !link.permission || permissions.has(link.permission)
+  const strip = ({ permission: _permission, ...link }: AppNavLink): NavLink => link
+  return {
+    nav: NAV.map((group) => ({ label: group.label, items: group.items.filter(allowed).map(strip) })).filter((group) => group.items.length > 0),
+    secondary: SECONDARY_NAV.filter(allowed).map(strip),
+  }
+}
