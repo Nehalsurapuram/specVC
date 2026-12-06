@@ -62,7 +62,7 @@ export interface WorkflowView {
   objective: string
   status: WorkflowStatus
   riskLevel: "low" | "medium" | "high"
-  intent: Intent & { injection?: string[] | null; fallbackReason?: string | null; planIssues?: string[]; discardedProposal?: string[] | null }
+  intent: Intent & { injection?: string[] | null; fallbackReason?: string | null; planIssues?: string[]; discardedProposal?: string[] | null; followUp?: { fromWorkflowId: string; resolvedCommand: string; note: string } | null }
   plan: Plan
   interpreter: string
   simulateFailure: boolean

@@ -65,7 +65,7 @@ export async function createWorkflow(db: Database, actor: Actor, interpreted: In
     objective: intent.objective,
     status,
     riskLevel: plan.riskLevel,
-    intent: { ...intent, injection: interpreted.injection, fallbackReason: interpreted.fallbackReason, planIssues, discardedProposal },
+    intent: { ...intent, injection: interpreted.injection, fallbackReason: interpreted.fallbackReason, planIssues, discardedProposal, followUp: interpreted.followUp ?? null },
     plan,
     interpreter: interpreted.interpreter,
     simulateFailure: options.simulateFailure,
@@ -101,7 +101,7 @@ export async function createWorkflow(db: Database, actor: Actor, interpreted: In
     )
   }
 
-  const base = { actor, source: "intent" as const, workflowId: id, command: interpreted.command, intent }
+  const base = { actor, source: "intent" as const, workflowId: id, command: interpreted.command, intent: interpreted.followUp ? { ...intent, followUp: interpreted.followUp } : intent }
   if (interpreted.injection) {
     await writeAudit(db, { ...base, action: "intent.rejected", status: "denied", permissionDecision: "not_required", error: { kind: "prompt_injection", reasons: interpreted.injection } })
   } else if (status === "needs_clarification") {

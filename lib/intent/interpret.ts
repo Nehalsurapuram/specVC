@@ -16,6 +16,15 @@ export interface InterpretResult {
   fallbackReason: string | null
   /** Set when the command was refused as an injection attempt. */
   injection: string[] | null
+  /** Set when the command was a follow-up, rewritten with the user's previous workflow (lib/intent/follow-up.ts). */
+  followUp?: FollowUp | null
+}
+
+export interface FollowUp {
+  fromWorkflowId: string
+  /** The standalone command that was interpreted in place of the one typed. */
+  resolvedCommand: string
+  note: string
 }
 
 /**

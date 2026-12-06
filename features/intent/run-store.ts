@@ -55,7 +55,7 @@ interface RunState {
   setDispatcher: (dispatcher: ((action: AppAction) => void) | null) => void
   setAutoApply: (value: boolean) => void
   setDockOpen: (value: boolean) => void
-  start: (command: string, options: { simulateFailure: boolean }) => Promise<void>
+  start: (command: string, options: { simulateFailure: boolean; contextWorkflowId?: string | null }) => Promise<void>
   load: (id: string) => Promise<void>
   run: (id: string) => Promise<void>
   decide: (decision: "approved" | "rejected") => Promise<void>
@@ -136,8 +136,14 @@ export const useRunStore = create<RunState>((set, get) => ({
     get().reset()
     set({ phase: "interpreting", dockOpen: true })
     try {
-      const response = await postJson<{ workflow: WorkflowView; message: string | null }>("/api/workflows", { command, simulateFailure: options.simulateFailure })
+      const response = await postJson<{ workflow: WorkflowView; message: string | null }>("/api/workflows", {
+        command,
+        simulateFailure: options.simulateFailure,
+        ...(options.contextWorkflowId ? { contextWorkflowId: options.contextWorkflowId } : {}),
+      })
       set({ workflow: response.workflow, status: response.workflow.status, message: response.message, phase: "settled" })
+      // Put the run in the address, so a refresh reopens it from the stored history.
+      if (window.location.pathname === "/studio") window.history.replaceState(null, "", `/studio?run=${response.workflow.id}`)
       if (response.workflow.status === "planned") await get().run(response.workflow.id)
     } catch (error) {
       set({ phase: "idle", error: message(error) })
