@@ -104,6 +104,15 @@ async function periodTotals(db: Database, start: Date, end: Date): Promise<Perio
   }
 }
 
+/**
+ * The last seven calendar days (UTC) including today, as the Transactions
+ * page reads `from`/`to`: from midnight six days ago to the end of today.
+ */
+export function lastSevenDays(now: Date): { from: Date; fromDay: string; toDay: string } {
+  const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 6))
+  return { from, fromDay: from.toISOString().slice(0, 10), toDay: now.toISOString().slice(0, 10) }
+}
+
 export interface Snapshot {
   unresolvedTickets: number
   lowStock: number
@@ -124,7 +133,7 @@ async function snapshot(db: Database, now: Date): Promise<Snapshot> {
   const [failed] = await db
     .select({ value: countAll })
     .from(t.transactions)
-    .where(and(eq(t.transactions.status, "failed"), gte(t.transactions.createdAt, new Date(now.getTime() - 7 * DAY))))
+    .where(and(eq(t.transactions.status, "failed"), gte(t.transactions.createdAt, lastSevenDays(now).from)))
   return { unresolvedTickets: tickets?.value ?? 0, lowStock: stock?.low ?? 0, outOfStock: stock?.out ?? 0, pendingOrders: pending?.value ?? 0, failedTransactions7d: failed?.value ?? 0 }
 }
 
