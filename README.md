@@ -123,7 +123,11 @@ Workflow runs stream over server-sent events from a route with `maxDuration = 60
 
 ## Metrics
 
-The Overview and Workflows pages compute workflow metrics (runs, completion rate, durations, retries recovered, denials) only from rows in the `workflows` and `workflow_steps` tables. Before any run they show empty states. Manual baselines (the clicks and page visits each objective takes by hand) are documented estimates in `lib/metrics/baselines.ts`, labelled as such. No performance numbers are hard-coded.
+The Overview and Workflows pages compute workflow metrics (runs, completion rate, durations, retries recovered, denials) only from rows in the `workflows` and `workflow_steps` tables. Before any run they show empty states. Manual baselines (the clicks and page visits each objective takes by hand) are documented estimates in `lib/metrics/baselines.ts`, labelled as such. No performance numbers are hard-coded. The **Workflows → Efficiency** tab compares them with measured runs: user interactions, execution time, backend actions, the reduction in interactions and recovered failures.
+
+Follow-ups such as “Export them as CSV” or “Cancel the first one” are resolved against your previous run on the server (`lib/intent/follow-up.ts`) and shown before anything runs.
+
+Demo script, measured results and the requirement audit: [HACKATHON_DEMO.md](./HACKATHON_DEMO.md).
 
 ## Known limits
 
