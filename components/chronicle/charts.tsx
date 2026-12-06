@@ -6,7 +6,10 @@ import type { ComponentProps, ComponentType } from "react"
 import type { HourBars as HourBarsChart } from "@/kit/charts/hour-bars"
 import type { PillBars as PillBarsChart } from "@/kit/charts/pill-bars"
 import type { StepLines as StepLinesChart } from "@/kit/charts/step-lines"
-import type { MrrMovementChart as MovementChart } from "@/features/analytics/mrr-movement-chart"
+import type { TrendBars as TrendBarsChart } from "@/kit/charts/trend-bars"
+import type { GlowArea as GlowAreaChart } from "@/kit/charts/glow-area"
+import type { BarLine as BarLineChart, ThinBars as ThinBarsChart } from "@/kit/charts/mini-charts"
+import type { Dumbbell as DumbbellChart } from "@/kit/charts/dumbbell"
 import { cn } from "@/lib/utils"
 
 /**
@@ -30,4 +33,8 @@ function lazy<P extends { className?: string }>(load: () => Promise<ComponentTyp
 export const PillBars = lazy<ComponentProps<typeof PillBarsChart>>(() => import("@/kit/charts/pill-bars").then((module) => module.PillBars))
 export const HourBars = lazy<ComponentProps<typeof HourBarsChart>>(() => import("@/kit/charts/hour-bars").then((module) => module.HourBars))
 export const StepLines = lazy<ComponentProps<typeof StepLinesChart>>(() => import("@/kit/charts/step-lines").then((module) => module.StepLines))
-export const MrrMovementChart = lazy<ComponentProps<typeof MovementChart>>(() => import("@/features/analytics/mrr-movement-chart").then((module) => module.MrrMovementChart))
+export const TrendBars = lazy<ComponentProps<typeof TrendBarsChart>>(() => import("@/kit/charts/trend-bars").then((module) => module.TrendBars))
+export const GlowArea = lazy<ComponentProps<typeof GlowAreaChart>>(() => import("@/kit/charts/glow-area").then((module) => module.GlowArea))
+export const BarLine = lazy<ComponentProps<typeof BarLineChart>>(() => import("@/kit/charts/mini-charts").then((module) => module.BarLine))
+export const ThinBars = lazy<ComponentProps<typeof ThinBarsChart>>(() => import("@/kit/charts/mini-charts").then((module) => module.ThinBars))
+export const Dumbbell = lazy<ComponentProps<typeof DumbbellChart>>(() => import("@/kit/charts/dumbbell").then((module) => module.Dumbbell))

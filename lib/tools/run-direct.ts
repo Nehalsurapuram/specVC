@@ -26,7 +26,7 @@ export async function runToolDirect(db: Database, actor: Actor, name: string, ra
   if (!tool) throw new WorkflowError("tool_unavailable", `No tool named ${name}.`)
   const started = Date.now()
   const parsed = tool.inputSchema.safeParse(rawInput)
-  if (!parsed.success) throw new WorkflowError("invalid_arguments", parsed.error.issues.map((issue) => `${issue.path.join(".") || "input"}: ${issue.message}`).join("; "))
+  if (!parsed.success) throw new WorkflowError("invalid_arguments", parsed.error.issues.map((issue: { path: PropertyKey[]; message: string }) => `${issue.path.join(".") || "input"}: ${issue.message}`).join("; "))
   const input = parsed.data
   const base = { actor, source: "ui" as const, tool: tool.name, params: input }
 
