@@ -170,7 +170,7 @@ A headless Chromium drives the production build and counts every click, typed va
 
 - Intent saves interactions on tasks that combine filters, fields or a follow-up action; it does **not** on tasks the screen already offers as a one- or two-click control.
 - Machine time is under 2 s (median) on every path, so no time saving is claimed; a person's reading and deciding time is not measured.
-- API: 10 scenarios × 5 (reads, report + CSV, injected failure → retry, approve → roll back, viewer denial, prompt injection, ambiguity): **50/50 as expected**, planning median 34–40 ms. Concurrency: 12 workflows from 3 users at once, **12/12 completed** in 1.83 s.
+- API: 10 scenarios × 5 (reads, report + CSV, injected failure → retry, approve → roll back, viewer denial, prompt injection, ambiguity): **50/50 as expected**, planning median 25–39 ms. Concurrency: 12 workflows from 3 users at once, **12/12 completed** in 0.54 s.
 
 ### Workflow efficiency (Workflows → Efficiency tab)
 Same run, after the scenarios, follow-ups and command matrix above:

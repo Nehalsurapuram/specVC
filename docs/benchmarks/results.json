@@ -1,8 +1,8 @@
 {
   "environment": {
-    "date": "2026-12-07T16:45:29.319Z",
+    "date": "2026-12-07T17:32:15.382Z",
     "base": "http://localhost:3100",
-    "commit": "49509d7+uncommitted",
+    "commit": "0da1ca4",
     "node": "v26.13.1",
     "os": "Windows_NT 10.0.26200",
     "cpu": "11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz",
@@ -16,7 +16,7 @@
         "task": "failed-transactions",
         "path": "manual",
         "ok": true,
-        "ms": 1655,
+        "ms": 1226,
         "interactions": 8,
         "breakdown": {
           "navigations": 0,
@@ -29,36 +29,344 @@
       {
         "task": "failed-transactions",
         "path": "studio",
+        "ok": true,
+        "ms": 516,
+        "interactions": 4,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 2,
+          "typed": 1,
+          "keys": 1
+        },
+        "error": null
+      },
+      {
+        "task": "failed-transactions",
+        "path": "palette",
+        "ok": true,
+        "ms": 934,
+        "interactions": 3,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 0,
+          "typed": 1,
+          "keys": 2
+        },
+        "error": null
+      },
+      {
+        "task": "failed-transactions",
+        "path": "studio",
+        "ok": true,
+        "ms": 1102,
+        "interactions": 4,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 2,
+          "typed": 1,
+          "keys": 1
+        },
+        "error": null
+      },
+      {
+        "task": "failed-transactions",
+        "path": "palette",
+        "ok": true,
+        "ms": 1478,
+        "interactions": 3,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 0,
+          "typed": 1,
+          "keys": 2
+        },
+        "error": null
+      },
+      {
+        "task": "failed-transactions",
+        "path": "manual",
+        "ok": true,
+        "ms": 1106,
+        "interactions": 8,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 5,
+          "typed": 2,
+          "keys": 1
+        },
+        "error": null
+      },
+      {
+        "task": "failed-transactions",
+        "path": "palette",
+        "ok": true,
+        "ms": 1825,
+        "interactions": 3,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 0,
+          "typed": 1,
+          "keys": 2
+        },
+        "error": null
+      },
+      {
+        "task": "failed-transactions",
+        "path": "manual",
+        "ok": true,
+        "ms": 2054,
+        "interactions": 8,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 5,
+          "typed": 2,
+          "keys": 1
+        },
+        "error": null
+      },
+      {
+        "task": "failed-transactions",
+        "path": "studio",
+        "ok": true,
+        "ms": 1042,
+        "interactions": 4,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 2,
+          "typed": 1,
+          "keys": 1
+        },
+        "error": null
+      },
+      {
+        "task": "failed-transactions",
+        "path": "manual",
+        "ok": true,
+        "ms": 1654,
+        "interactions": 8,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 5,
+          "typed": 2,
+          "keys": 1
+        },
+        "error": null
+      },
+      {
+        "task": "failed-transactions",
+        "path": "studio",
+        "ok": true,
+        "ms": 1191,
+        "interactions": 4,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 2,
+          "typed": 1,
+          "keys": 1
+        },
+        "error": null
+      },
+      {
+        "task": "failed-transactions",
+        "path": "palette",
+        "ok": true,
+        "ms": 1994,
+        "interactions": 3,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 0,
+          "typed": 1,
+          "keys": 2
+        },
+        "error": null
+      },
+      {
+        "task": "failed-transactions",
+        "path": "studio",
+        "ok": true,
+        "ms": 1146,
+        "interactions": 4,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 2,
+          "typed": 1,
+          "keys": 1
+        },
+        "error": null
+      },
+      {
+        "task": "failed-transactions",
+        "path": "palette",
+        "ok": true,
+        "ms": 1088,
+        "interactions": 3,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 0,
+          "typed": 1,
+          "keys": 2
+        },
+        "error": null
+      },
+      {
+        "task": "failed-transactions",
+        "path": "manual",
+        "ok": true,
+        "ms": 1248,
+        "interactions": 8,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 5,
+          "typed": 2,
+          "keys": 1
+        },
+        "error": null
+      },
+      {
+        "task": "customers-unresolved-tickets",
+        "path": "manual",
+        "ok": true,
+        "ms": 890,
+        "interactions": 2,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 2,
+          "typed": 0,
+          "keys": 0
+        },
+        "error": null
+      },
+      {
+        "task": "customers-unresolved-tickets",
+        "path": "studio",
+        "ok": true,
+        "ms": 594,
+        "interactions": 4,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 2,
+          "typed": 1,
+          "keys": 1
+        },
+        "error": null
+      },
+      {
+        "task": "customers-unresolved-tickets",
+        "path": "palette",
+        "ok": true,
+        "ms": 1562,
+        "interactions": 3,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 0,
+          "typed": 1,
+          "keys": 2
+        },
+        "error": null
+      },
+      {
+        "task": "customers-unresolved-tickets",
+        "path": "studio",
+        "ok": true,
+        "ms": 1346,
+        "interactions": 4,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 2,
+          "typed": 1,
+          "keys": 1
+        },
+        "error": null
+      },
+      {
+        "task": "customers-unresolved-tickets",
+        "path": "palette",
+        "ok": true,
+        "ms": 1879,
+        "interactions": 3,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 0,
+          "typed": 1,
+          "keys": 2
+        },
+        "error": null
+      },
+      {
+        "task": "customers-unresolved-tickets",
+        "path": "manual",
+        "ok": true,
+        "ms": 511,
+        "interactions": 2,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 2,
+          "typed": 0,
+          "keys": 0
+        },
+        "error": null
+      },
+      {
+        "task": "customers-unresolved-tickets",
+        "path": "palette",
+        "ok": true,
+        "ms": 2697,
+        "interactions": 3,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 0,
+          "typed": 1,
+          "keys": 2
+        },
+        "error": null
+      },
+      {
+        "task": "customers-unresolved-tickets",
+        "path": "manual",
+        "ok": true,
+        "ms": 1352,
+        "interactions": 2,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 2,
+          "typed": 0,
+          "keys": 0
+        },
+        "error": null
+      },
+      {
+        "task": "customers-unresolved-tickets",
+        "path": "studio",
+        "ok": true,
+        "ms": 1581,
+        "interactions": 4,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 2,
+          "typed": 1,
+          "keys": 1
+        },
+        "error": null
+      },
+      {
+        "task": "customers-unresolved-tickets",
+        "path": "manual",
         "ok": true,
         "ms": 882,
-        "interactions": 4,
+        "interactions": 2,
         "breakdown": {
           "navigations": 0,
           "clicks": 2,
-          "typed": 1,
-          "keys": 1
+          "typed": 0,
+          "keys": 0
         },
         "error": null
       },
       {
-        "task": "failed-transactions",
-        "path": "palette",
-        "ok": true,
-        "ms": 1474,
-        "interactions": 3,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 0,
-          "typed": 1,
-          "keys": 2
-        },
-        "error": null
-      },
-      {
-        "task": "failed-transactions",
+        "task": "customers-unresolved-tickets",
         "path": "studio",
         "ok": true,
-        "ms": 993,
+        "ms": 1138,
         "interactions": 4,
         "breakdown": {
           "navigations": 0,
@@ -69,10 +377,10 @@
         "error": null
       },
       {
-        "task": "failed-transactions",
+        "task": "customers-unresolved-tickets",
         "path": "palette",
         "ok": true,
-        "ms": 1787,
+        "ms": 2180,
         "interactions": 3,
         "breakdown": {
           "navigations": 0,
@@ -83,52 +391,10 @@
         "error": null
       },
       {
-        "task": "failed-transactions",
-        "path": "manual",
-        "ok": true,
-        "ms": 1605,
-        "interactions": 8,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 5,
-          "typed": 2,
-          "keys": 1
-        },
-        "error": null
-      },
-      {
-        "task": "failed-transactions",
-        "path": "palette",
-        "ok": true,
-        "ms": 1744,
-        "interactions": 3,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 0,
-          "typed": 1,
-          "keys": 2
-        },
-        "error": null
-      },
-      {
-        "task": "failed-transactions",
-        "path": "manual",
-        "ok": true,
-        "ms": 1632,
-        "interactions": 8,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 5,
-          "typed": 2,
-          "keys": 1
-        },
-        "error": null
-      },
-      {
-        "task": "failed-transactions",
+        "task": "customers-unresolved-tickets",
         "path": "studio",
         "ok": true,
-        "ms": 899,
+        "ms": 974,
         "interactions": 4,
         "breakdown": {
           "navigations": 0,
@@ -139,150 +405,10 @@
         "error": null
       },
       {
-        "task": "failed-transactions",
-        "path": "manual",
-        "ok": true,
-        "ms": 1714,
-        "interactions": 8,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 5,
-          "typed": 2,
-          "keys": 1
-        },
-        "error": null
-      },
-      {
-        "task": "failed-transactions",
-        "path": "studio",
-        "ok": true,
-        "ms": 1057,
-        "interactions": 4,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 2,
-          "typed": 1,
-          "keys": 1
-        },
-        "error": null
-      },
-      {
-        "task": "failed-transactions",
+        "task": "customers-unresolved-tickets",
         "path": "palette",
-        "ok": true,
-        "ms": 1692,
-        "interactions": 3,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 0,
-          "typed": 1,
-          "keys": 2
-        },
-        "error": null
-      },
-      {
-        "task": "failed-transactions",
-        "path": "studio",
-        "ok": true,
-        "ms": 1032,
-        "interactions": 4,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 2,
-          "typed": 1,
-          "keys": 1
-        },
-        "error": null
-      },
-      {
-        "task": "failed-transactions",
-        "path": "palette",
-        "ok": true,
-        "ms": 1620,
-        "interactions": 3,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 0,
-          "typed": 1,
-          "keys": 2
-        },
-        "error": null
-      },
-      {
-        "task": "failed-transactions",
-        "path": "manual",
         "ok": true,
         "ms": 1840,
-        "interactions": 8,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 5,
-          "typed": 2,
-          "keys": 1
-        },
-        "error": null
-      },
-      {
-        "task": "customers-unresolved-tickets",
-        "path": "manual",
-        "ok": true,
-        "ms": 540,
-        "interactions": 2,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 2,
-          "typed": 0,
-          "keys": 0
-        },
-        "error": null
-      },
-      {
-        "task": "customers-unresolved-tickets",
-        "path": "studio",
-        "ok": true,
-        "ms": 987,
-        "interactions": 4,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 2,
-          "typed": 1,
-          "keys": 1
-        },
-        "error": null
-      },
-      {
-        "task": "customers-unresolved-tickets",
-        "path": "palette",
-        "ok": true,
-        "ms": 1626,
-        "interactions": 3,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 0,
-          "typed": 1,
-          "keys": 2
-        },
-        "error": null
-      },
-      {
-        "task": "customers-unresolved-tickets",
-        "path": "studio",
-        "ok": true,
-        "ms": 1009,
-        "interactions": 4,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 2,
-          "typed": 1,
-          "keys": 1
-        },
-        "error": null
-      },
-      {
-        "task": "customers-unresolved-tickets",
-        "path": "palette",
-        "ok": true,
-        "ms": 1567,
         "interactions": 3,
         "breakdown": {
           "navigations": 0,
@@ -296,133 +422,7 @@
         "task": "customers-unresolved-tickets",
         "path": "manual",
         "ok": true,
-        "ms": 591,
-        "interactions": 2,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 2,
-          "typed": 0,
-          "keys": 0
-        },
-        "error": null
-      },
-      {
-        "task": "customers-unresolved-tickets",
-        "path": "palette",
-        "ok": true,
-        "ms": 1664,
-        "interactions": 3,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 0,
-          "typed": 1,
-          "keys": 2
-        },
-        "error": null
-      },
-      {
-        "task": "customers-unresolved-tickets",
-        "path": "manual",
-        "ok": true,
-        "ms": 786,
-        "interactions": 2,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 2,
-          "typed": 0,
-          "keys": 0
-        },
-        "error": null
-      },
-      {
-        "task": "customers-unresolved-tickets",
-        "path": "studio",
-        "ok": true,
-        "ms": 983,
-        "interactions": 4,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 2,
-          "typed": 1,
-          "keys": 1
-        },
-        "error": null
-      },
-      {
-        "task": "customers-unresolved-tickets",
-        "path": "manual",
-        "ok": true,
-        "ms": 496,
-        "interactions": 2,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 2,
-          "typed": 0,
-          "keys": 0
-        },
-        "error": null
-      },
-      {
-        "task": "customers-unresolved-tickets",
-        "path": "studio",
-        "ok": true,
-        "ms": 871,
-        "interactions": 4,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 2,
-          "typed": 1,
-          "keys": 1
-        },
-        "error": null
-      },
-      {
-        "task": "customers-unresolved-tickets",
-        "path": "palette",
-        "ok": true,
-        "ms": 1552,
-        "interactions": 3,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 0,
-          "typed": 1,
-          "keys": 2
-        },
-        "error": null
-      },
-      {
-        "task": "customers-unresolved-tickets",
-        "path": "studio",
-        "ok": true,
-        "ms": 1054,
-        "interactions": 4,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 2,
-          "typed": 1,
-          "keys": 1
-        },
-        "error": null
-      },
-      {
-        "task": "customers-unresolved-tickets",
-        "path": "palette",
-        "ok": true,
-        "ms": 1373,
-        "interactions": 3,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 0,
-          "typed": 1,
-          "keys": 2
-        },
-        "error": null
-      },
-      {
-        "task": "customers-unresolved-tickets",
-        "path": "manual",
-        "ok": true,
-        "ms": 506,
+        "ms": 1506,
         "interactions": 2,
         "breakdown": {
           "navigations": 0,
@@ -436,7 +436,7 @@
         "task": "pending-orders-csv",
         "path": "manual",
         "ok": true,
-        "ms": 882,
+        "ms": 1408,
         "interactions": 5,
         "breakdown": {
           "navigations": 0,
@@ -448,6 +448,370 @@
       },
       {
         "task": "pending-orders-csv",
+        "path": "studio",
+        "ok": true,
+        "ms": 1091,
+        "interactions": 4,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 2,
+          "typed": 1,
+          "keys": 1
+        },
+        "error": null
+      },
+      {
+        "task": "pending-orders-csv",
+        "path": "palette",
+        "ok": true,
+        "ms": 1979,
+        "interactions": 3,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 0,
+          "typed": 1,
+          "keys": 2
+        },
+        "error": null
+      },
+      {
+        "task": "pending-orders-csv",
+        "path": "studio",
+        "ok": true,
+        "ms": 738,
+        "interactions": 4,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 2,
+          "typed": 1,
+          "keys": 1
+        },
+        "error": null
+      },
+      {
+        "task": "pending-orders-csv",
+        "path": "palette",
+        "ok": true,
+        "ms": 1307,
+        "interactions": 3,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 0,
+          "typed": 1,
+          "keys": 2
+        },
+        "error": null
+      },
+      {
+        "task": "pending-orders-csv",
+        "path": "manual",
+        "ok": true,
+        "ms": 652,
+        "interactions": 5,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 4,
+          "typed": 0,
+          "keys": 1
+        },
+        "error": null
+      },
+      {
+        "task": "pending-orders-csv",
+        "path": "palette",
+        "ok": true,
+        "ms": 853,
+        "interactions": 3,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 0,
+          "typed": 1,
+          "keys": 2
+        },
+        "error": null
+      },
+      {
+        "task": "pending-orders-csv",
+        "path": "manual",
+        "ok": true,
+        "ms": 1642,
+        "interactions": 5,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 4,
+          "typed": 0,
+          "keys": 1
+        },
+        "error": null
+      },
+      {
+        "task": "pending-orders-csv",
+        "path": "studio",
+        "ok": true,
+        "ms": 965,
+        "interactions": 4,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 2,
+          "typed": 1,
+          "keys": 1
+        },
+        "error": null
+      },
+      {
+        "task": "pending-orders-csv",
+        "path": "manual",
+        "ok": true,
+        "ms": 1210,
+        "interactions": 5,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 4,
+          "typed": 0,
+          "keys": 1
+        },
+        "error": null
+      },
+      {
+        "task": "pending-orders-csv",
+        "path": "studio",
+        "ok": true,
+        "ms": 1030,
+        "interactions": 4,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 2,
+          "typed": 1,
+          "keys": 1
+        },
+        "error": null
+      },
+      {
+        "task": "pending-orders-csv",
+        "path": "palette",
+        "ok": true,
+        "ms": 1472,
+        "interactions": 3,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 0,
+          "typed": 1,
+          "keys": 2
+        },
+        "error": null
+      },
+      {
+        "task": "pending-orders-csv",
+        "path": "studio",
+        "ok": true,
+        "ms": 1004,
+        "interactions": 4,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 2,
+          "typed": 1,
+          "keys": 1
+        },
+        "error": null
+      },
+      {
+        "task": "pending-orders-csv",
+        "path": "palette",
+        "ok": true,
+        "ms": 1032,
+        "interactions": 3,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 0,
+          "typed": 1,
+          "keys": 2
+        },
+        "error": null
+      },
+      {
+        "task": "pending-orders-csv",
+        "path": "manual",
+        "ok": true,
+        "ms": 951,
+        "interactions": 5,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 4,
+          "typed": 0,
+          "keys": 1
+        },
+        "error": null
+      },
+      {
+        "task": "monthly-sales-report",
+        "path": "manual",
+        "ok": true,
+        "ms": 582,
+        "interactions": 3,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 3,
+          "typed": 0,
+          "keys": 0
+        },
+        "error": null
+      },
+      {
+        "task": "monthly-sales-report",
+        "path": "studio",
+        "ok": true,
+        "ms": 2069,
+        "interactions": 4,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 2,
+          "typed": 1,
+          "keys": 1
+        },
+        "error": null
+      },
+      {
+        "task": "monthly-sales-report",
+        "path": "palette",
+        "ok": true,
+        "ms": 2127,
+        "interactions": 3,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 0,
+          "typed": 1,
+          "keys": 2
+        },
+        "error": null
+      },
+      {
+        "task": "monthly-sales-report",
+        "path": "studio",
+        "ok": true,
+        "ms": 1299,
+        "interactions": 4,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 2,
+          "typed": 1,
+          "keys": 1
+        },
+        "error": null
+      },
+      {
+        "task": "monthly-sales-report",
+        "path": "palette",
+        "ok": true,
+        "ms": 961,
+        "interactions": 3,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 0,
+          "typed": 1,
+          "keys": 2
+        },
+        "error": null
+      },
+      {
+        "task": "monthly-sales-report",
+        "path": "manual",
+        "ok": true,
+        "ms": 689,
+        "interactions": 3,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 3,
+          "typed": 0,
+          "keys": 0
+        },
+        "error": null
+      },
+      {
+        "task": "monthly-sales-report",
+        "path": "palette",
+        "ok": true,
+        "ms": 1305,
+        "interactions": 3,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 0,
+          "typed": 1,
+          "keys": 2
+        },
+        "error": null
+      },
+      {
+        "task": "monthly-sales-report",
+        "path": "manual",
+        "ok": true,
+        "ms": 790,
+        "interactions": 3,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 3,
+          "typed": 0,
+          "keys": 0
+        },
+        "error": null
+      },
+      {
+        "task": "monthly-sales-report",
+        "path": "studio",
+        "ok": true,
+        "ms": 644,
+        "interactions": 4,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 2,
+          "typed": 1,
+          "keys": 1
+        },
+        "error": null
+      },
+      {
+        "task": "monthly-sales-report",
+        "path": "manual",
+        "ok": true,
+        "ms": 1199,
+        "interactions": 3,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 3,
+          "typed": 0,
+          "keys": 0
+        },
+        "error": null
+      },
+      {
+        "task": "monthly-sales-report",
+        "path": "studio",
+        "ok": true,
+        "ms": 479,
+        "interactions": 4,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 2,
+          "typed": 1,
+          "keys": 1
+        },
+        "error": null
+      },
+      {
+        "task": "monthly-sales-report",
+        "path": "palette",
+        "ok": true,
+        "ms": 667,
+        "interactions": 3,
+        "breakdown": {
+          "navigations": 0,
+          "clicks": 0,
+          "typed": 1,
+          "keys": 2
+        },
+        "error": null
+      },
+      {
+        "task": "monthly-sales-report",
         "path": "studio",
         "ok": true,
         "ms": 684,
@@ -461,10 +825,10 @@
         "error": null
       },
       {
-        "task": "pending-orders-csv",
+        "task": "monthly-sales-report",
         "path": "palette",
         "ok": true,
-        "ms": 1336,
+        "ms": 986,
         "interactions": 3,
         "breakdown": {
           "navigations": 0,
@@ -475,374 +839,10 @@
         "error": null
       },
       {
-        "task": "pending-orders-csv",
-        "path": "studio",
+        "task": "monthly-sales-report",
+        "path": "manual",
         "ok": true,
         "ms": 768,
-        "interactions": 4,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 2,
-          "typed": 1,
-          "keys": 1
-        },
-        "error": null
-      },
-      {
-        "task": "pending-orders-csv",
-        "path": "palette",
-        "ok": true,
-        "ms": 1317,
-        "interactions": 3,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 0,
-          "typed": 1,
-          "keys": 2
-        },
-        "error": null
-      },
-      {
-        "task": "pending-orders-csv",
-        "path": "manual",
-        "ok": true,
-        "ms": 979,
-        "interactions": 5,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 4,
-          "typed": 0,
-          "keys": 1
-        },
-        "error": null
-      },
-      {
-        "task": "pending-orders-csv",
-        "path": "palette",
-        "ok": true,
-        "ms": 1360,
-        "interactions": 3,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 0,
-          "typed": 1,
-          "keys": 2
-        },
-        "error": null
-      },
-      {
-        "task": "pending-orders-csv",
-        "path": "manual",
-        "ok": true,
-        "ms": 862,
-        "interactions": 5,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 4,
-          "typed": 0,
-          "keys": 1
-        },
-        "error": null
-      },
-      {
-        "task": "pending-orders-csv",
-        "path": "studio",
-        "ok": true,
-        "ms": 635,
-        "interactions": 4,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 2,
-          "typed": 1,
-          "keys": 1
-        },
-        "error": null
-      },
-      {
-        "task": "pending-orders-csv",
-        "path": "manual",
-        "ok": true,
-        "ms": 1111,
-        "interactions": 5,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 4,
-          "typed": 0,
-          "keys": 1
-        },
-        "error": null
-      },
-      {
-        "task": "pending-orders-csv",
-        "path": "studio",
-        "ok": true,
-        "ms": 846,
-        "interactions": 4,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 2,
-          "typed": 1,
-          "keys": 1
-        },
-        "error": null
-      },
-      {
-        "task": "pending-orders-csv",
-        "path": "palette",
-        "ok": true,
-        "ms": 1654,
-        "interactions": 3,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 0,
-          "typed": 1,
-          "keys": 2
-        },
-        "error": null
-      },
-      {
-        "task": "pending-orders-csv",
-        "path": "studio",
-        "ok": true,
-        "ms": 824,
-        "interactions": 4,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 2,
-          "typed": 1,
-          "keys": 1
-        },
-        "error": null
-      },
-      {
-        "task": "pending-orders-csv",
-        "path": "palette",
-        "ok": true,
-        "ms": 1556,
-        "interactions": 3,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 0,
-          "typed": 1,
-          "keys": 2
-        },
-        "error": null
-      },
-      {
-        "task": "pending-orders-csv",
-        "path": "manual",
-        "ok": true,
-        "ms": 1126,
-        "interactions": 5,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 4,
-          "typed": 0,
-          "keys": 1
-        },
-        "error": null
-      },
-      {
-        "task": "monthly-sales-report",
-        "path": "manual",
-        "ok": true,
-        "ms": 702,
-        "interactions": 3,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 3,
-          "typed": 0,
-          "keys": 0
-        },
-        "error": null
-      },
-      {
-        "task": "monthly-sales-report",
-        "path": "studio",
-        "ok": true,
-        "ms": 1181,
-        "interactions": 4,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 2,
-          "typed": 1,
-          "keys": 1
-        },
-        "error": null
-      },
-      {
-        "task": "monthly-sales-report",
-        "path": "palette",
-        "ok": true,
-        "ms": 1702,
-        "interactions": 3,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 0,
-          "typed": 1,
-          "keys": 2
-        },
-        "error": null
-      },
-      {
-        "task": "monthly-sales-report",
-        "path": "studio",
-        "ok": true,
-        "ms": 1398,
-        "interactions": 4,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 2,
-          "typed": 1,
-          "keys": 1
-        },
-        "error": null
-      },
-      {
-        "task": "monthly-sales-report",
-        "path": "palette",
-        "ok": true,
-        "ms": 1773,
-        "interactions": 3,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 0,
-          "typed": 1,
-          "keys": 2
-        },
-        "error": null
-      },
-      {
-        "task": "monthly-sales-report",
-        "path": "manual",
-        "ok": true,
-        "ms": 1327,
-        "interactions": 3,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 3,
-          "typed": 0,
-          "keys": 0
-        },
-        "error": null
-      },
-      {
-        "task": "monthly-sales-report",
-        "path": "palette",
-        "ok": true,
-        "ms": 2184,
-        "interactions": 3,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 0,
-          "typed": 1,
-          "keys": 2
-        },
-        "error": null
-      },
-      {
-        "task": "monthly-sales-report",
-        "path": "manual",
-        "ok": true,
-        "ms": 1790,
-        "interactions": 3,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 3,
-          "typed": 0,
-          "keys": 0
-        },
-        "error": null
-      },
-      {
-        "task": "monthly-sales-report",
-        "path": "studio",
-        "ok": true,
-        "ms": 1445,
-        "interactions": 4,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 2,
-          "typed": 1,
-          "keys": 1
-        },
-        "error": null
-      },
-      {
-        "task": "monthly-sales-report",
-        "path": "manual",
-        "ok": true,
-        "ms": 950,
-        "interactions": 3,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 3,
-          "typed": 0,
-          "keys": 0
-        },
-        "error": null
-      },
-      {
-        "task": "monthly-sales-report",
-        "path": "studio",
-        "ok": true,
-        "ms": 1317,
-        "interactions": 4,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 2,
-          "typed": 1,
-          "keys": 1
-        },
-        "error": null
-      },
-      {
-        "task": "monthly-sales-report",
-        "path": "palette",
-        "ok": true,
-        "ms": 2858,
-        "interactions": 3,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 0,
-          "typed": 1,
-          "keys": 2
-        },
-        "error": null
-      },
-      {
-        "task": "monthly-sales-report",
-        "path": "studio",
-        "ok": true,
-        "ms": 1255,
-        "interactions": 4,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 2,
-          "typed": 1,
-          "keys": 1
-        },
-        "error": null
-      },
-      {
-        "task": "monthly-sales-report",
-        "path": "palette",
-        "ok": true,
-        "ms": 1815,
-        "interactions": 3,
-        "breakdown": {
-          "navigations": 0,
-          "clicks": 0,
-          "typed": 1,
-          "keys": 2
-        },
-        "error": null
-      },
-      {
-        "task": "monthly-sales-report",
-        "path": "manual",
-        "ok": true,
-        "ms": 856,
         "interactions": 3,
         "breakdown": {
           "navigations": 0,
@@ -871,11 +871,11 @@
           },
           "timeMs": {
             "n": 5,
-            "mean": 1689,
-            "median": 1655,
-            "p95": 1840,
-            "min": 1605,
-            "max": 1840
+            "mean": 1458,
+            "median": 1248,
+            "p95": 2054,
+            "min": 1106,
+            "max": 2054
           }
         },
         "studio": {
@@ -891,11 +891,11 @@
           },
           "timeMs": {
             "n": 5,
-            "mean": 973,
-            "median": 993,
-            "p95": 1057,
-            "min": 882,
-            "max": 1057
+            "mean": 999,
+            "median": 1102,
+            "p95": 1191,
+            "min": 516,
+            "max": 1191
           }
         },
         "palette": {
@@ -911,11 +911,11 @@
           },
           "timeMs": {
             "n": 5,
-            "mean": 1663,
-            "median": 1692,
-            "p95": 1787,
-            "min": 1474,
-            "max": 1787
+            "mean": 1464,
+            "median": 1478,
+            "p95": 1994,
+            "min": 934,
+            "max": 1994
           }
         }
       },
@@ -936,11 +936,11 @@
           },
           "timeMs": {
             "n": 5,
-            "mean": 584,
-            "median": 540,
-            "p95": 786,
-            "min": 496,
-            "max": 786
+            "mean": 1028,
+            "median": 890,
+            "p95": 1506,
+            "min": 511,
+            "max": 1506
           }
         },
         "studio": {
@@ -956,11 +956,11 @@
           },
           "timeMs": {
             "n": 5,
-            "mean": 981,
-            "median": 987,
-            "p95": 1054,
-            "min": 871,
-            "max": 1054
+            "mean": 1127,
+            "median": 1138,
+            "p95": 1581,
+            "min": 594,
+            "max": 1581
           }
         },
         "palette": {
@@ -976,11 +976,11 @@
           },
           "timeMs": {
             "n": 5,
-            "mean": 1556,
-            "median": 1567,
-            "p95": 1664,
-            "min": 1373,
-            "max": 1664
+            "mean": 2032,
+            "median": 1879,
+            "p95": 2697,
+            "min": 1562,
+            "max": 2697
           }
         }
       },
@@ -1001,11 +1001,11 @@
           },
           "timeMs": {
             "n": 5,
-            "mean": 992,
-            "median": 979,
-            "p95": 1126,
-            "min": 862,
-            "max": 1126
+            "mean": 1173,
+            "median": 1210,
+            "p95": 1642,
+            "min": 652,
+            "max": 1642
           }
         },
         "studio": {
@@ -1021,11 +1021,11 @@
           },
           "timeMs": {
             "n": 5,
-            "mean": 751,
-            "median": 768,
-            "p95": 846,
-            "min": 635,
-            "max": 846
+            "mean": 966,
+            "median": 1004,
+            "p95": 1091,
+            "min": 738,
+            "max": 1091
           }
         },
         "palette": {
@@ -1041,11 +1041,11 @@
           },
           "timeMs": {
             "n": 5,
-            "mean": 1445,
-            "median": 1360,
-            "p95": 1654,
-            "min": 1317,
-            "max": 1654
+            "mean": 1329,
+            "median": 1307,
+            "p95": 1979,
+            "min": 853,
+            "max": 1979
           }
         }
       },
@@ -1066,11 +1066,11 @@
           },
           "timeMs": {
             "n": 5,
-            "mean": 1125,
-            "median": 950,
-            "p95": 1790,
-            "min": 702,
-            "max": 1790
+            "mean": 806,
+            "median": 768,
+            "p95": 1199,
+            "min": 582,
+            "max": 1199
           }
         },
         "studio": {
@@ -1086,11 +1086,11 @@
           },
           "timeMs": {
             "n": 5,
-            "mean": 1319,
-            "median": 1317,
-            "p95": 1445,
-            "min": 1181,
-            "max": 1445
+            "mean": 1035,
+            "median": 684,
+            "p95": 2069,
+            "min": 479,
+            "max": 2069
           }
         },
         "palette": {
@@ -1106,11 +1106,11 @@
           },
           "timeMs": {
             "n": 5,
-            "mean": 2066,
-            "median": 1815,
-            "p95": 2858,
-            "min": 1702,
-            "max": 2858
+            "mean": 1209,
+            "median": 986,
+            "p95": 2127,
+            "min": 667,
+            "max": 2127
           }
         }
       }
@@ -1122,9 +1122,9 @@
         "scenario": "failed-transactions",
         "role": "manager",
         "expect": "completed",
-        "planMs": 52,
-        "runMs": 109,
-        "serverMs": 62,
+        "planMs": 12,
+        "runMs": 32,
+        "serverMs": 20,
         "status": "completed",
         "retries": 0,
         "ok": true,
@@ -1134,9 +1134,9 @@
         "scenario": "failed-transactions",
         "role": "manager",
         "expect": "completed",
-        "planMs": 42,
-        "runMs": 113,
-        "serverMs": 66,
+        "planMs": 37,
+        "runMs": 46,
+        "serverMs": 25,
         "status": "completed",
         "retries": 0,
         "ok": true,
@@ -1144,35 +1144,83 @@
       },
       {
         "scenario": "failed-transactions",
+        "role": "manager",
+        "expect": "completed",
+        "planMs": 30,
+        "runMs": 50,
+        "serverMs": 25,
+        "status": "completed",
+        "retries": 0,
+        "ok": true,
+        "interpreter": "rules"
+      },
+      {
+        "scenario": "failed-transactions",
+        "role": "manager",
+        "expect": "completed",
+        "planMs": 43,
+        "runMs": 43,
+        "serverMs": 25,
+        "status": "completed",
+        "retries": 0,
+        "ok": true,
+        "interpreter": "rules"
+      },
+      {
+        "scenario": "failed-transactions",
+        "role": "manager",
+        "expect": "completed",
+        "planMs": 14,
+        "runMs": 67,
+        "serverMs": 40,
+        "status": "completed",
+        "retries": 0,
+        "ok": true,
+        "interpreter": "rules"
+      },
+      {
+        "scenario": "customers-unresolved",
+        "role": "manager",
+        "expect": "completed",
+        "planMs": 41,
+        "runMs": 40,
+        "serverMs": 24,
+        "status": "completed",
+        "retries": 0,
+        "ok": true,
+        "interpreter": "rules"
+      },
+      {
+        "scenario": "customers-unresolved",
+        "role": "manager",
+        "expect": "completed",
+        "planMs": 43,
+        "runMs": 35,
+        "serverMs": 22,
+        "status": "completed",
+        "retries": 0,
+        "ok": true,
+        "interpreter": "rules"
+      },
+      {
+        "scenario": "customers-unresolved",
+        "role": "manager",
+        "expect": "completed",
+        "planMs": 17,
+        "runMs": 37,
+        "serverMs": 23,
+        "status": "completed",
+        "retries": 0,
+        "ok": true,
+        "interpreter": "rules"
+      },
+      {
+        "scenario": "customers-unresolved",
         "role": "manager",
         "expect": "completed",
         "planMs": 39,
-        "runMs": 121,
-        "serverMs": 71,
-        "status": "completed",
-        "retries": 0,
-        "ok": true,
-        "interpreter": "rules"
-      },
-      {
-        "scenario": "failed-transactions",
-        "role": "manager",
-        "expect": "completed",
-        "planMs": 38,
-        "runMs": 101,
-        "serverMs": 63,
-        "status": "completed",
-        "retries": 0,
-        "ok": true,
-        "interpreter": "rules"
-      },
-      {
-        "scenario": "failed-transactions",
-        "role": "manager",
-        "expect": "completed",
-        "planMs": 37,
-        "runMs": 85,
-        "serverMs": 49,
+        "runMs": 39,
+        "serverMs": 20,
         "status": "completed",
         "retries": 0,
         "ok": true,
@@ -1181,118 +1229,94 @@
       {
         "scenario": "customers-unresolved",
         "role": "manager",
+        "expect": "completed",
+        "planMs": 20,
+        "runMs": 59,
+        "serverMs": 34,
+        "status": "completed",
+        "retries": 0,
+        "ok": true,
+        "interpreter": "rules"
+      },
+      {
+        "scenario": "compare-products",
+        "role": "viewer",
+        "expect": "completed",
+        "planMs": 12,
+        "runMs": 39,
+        "serverMs": 27,
+        "status": "completed",
+        "retries": 0,
+        "ok": true,
+        "interpreter": "rules"
+      },
+      {
+        "scenario": "compare-products",
+        "role": "viewer",
+        "expect": "completed",
+        "planMs": 33,
+        "runMs": 38,
+        "serverMs": 22,
+        "status": "completed",
+        "retries": 0,
+        "ok": true,
+        "interpreter": "rules"
+      },
+      {
+        "scenario": "compare-products",
+        "role": "viewer",
         "expect": "completed",
         "planMs": 31,
-        "runMs": 85,
-        "serverMs": 56,
+        "runMs": 51,
+        "serverMs": 33,
         "status": "completed",
         "retries": 0,
         "ok": true,
         "interpreter": "rules"
       },
       {
-        "scenario": "customers-unresolved",
+        "scenario": "compare-products",
+        "role": "viewer",
+        "expect": "completed",
+        "planMs": 34,
+        "runMs": 59,
+        "serverMs": 32,
+        "status": "completed",
+        "retries": 0,
+        "ok": true,
+        "interpreter": "rules"
+      },
+      {
+        "scenario": "compare-products",
+        "role": "viewer",
+        "expect": "completed",
+        "planMs": 19,
+        "runMs": 39,
+        "serverMs": 27,
+        "status": "completed",
+        "retries": 0,
+        "ok": true,
+        "interpreter": "rules"
+      },
+      {
+        "scenario": "investigate-failed-orders",
+        "role": "manager",
+        "expect": "completed",
+        "planMs": 14,
+        "runMs": 40,
+        "serverMs": 25,
+        "status": "completed",
+        "retries": 0,
+        "ok": true,
+        "interpreter": "rules"
+      },
+      {
+        "scenario": "investigate-failed-orders",
         "role": "manager",
         "expect": "completed",
         "planMs": 34,
-        "runMs": 89,
-        "serverMs": 57,
-        "status": "completed",
-        "retries": 0,
-        "ok": true,
-        "interpreter": "rules"
-      },
-      {
-        "scenario": "customers-unresolved",
-        "role": "manager",
-        "expect": "completed",
-        "planMs": 43,
-        "runMs": 115,
-        "serverMs": 75,
-        "status": "completed",
-        "retries": 0,
-        "ok": true,
-        "interpreter": "rules"
-      },
-      {
-        "scenario": "customers-unresolved",
-        "role": "manager",
-        "expect": "completed",
-        "planMs": 47,
-        "runMs": 139,
-        "serverMs": 91,
-        "status": "completed",
-        "retries": 0,
-        "ok": true,
-        "interpreter": "rules"
-      },
-      {
-        "scenario": "customers-unresolved",
-        "role": "manager",
-        "expect": "completed",
-        "planMs": 40,
-        "runMs": 119,
-        "serverMs": 76,
-        "status": "completed",
-        "retries": 0,
-        "ok": true,
-        "interpreter": "rules"
-      },
-      {
-        "scenario": "compare-products",
-        "role": "viewer",
-        "expect": "completed",
-        "planMs": 37,
-        "runMs": 114,
-        "serverMs": 79,
-        "status": "completed",
-        "retries": 0,
-        "ok": true,
-        "interpreter": "rules"
-      },
-      {
-        "scenario": "compare-products",
-        "role": "viewer",
-        "expect": "completed",
-        "planMs": 38,
-        "runMs": 118,
-        "serverMs": 74,
-        "status": "completed",
-        "retries": 0,
-        "ok": true,
-        "interpreter": "rules"
-      },
-      {
-        "scenario": "compare-products",
-        "role": "viewer",
-        "expect": "completed",
-        "planMs": 38,
-        "runMs": 120,
-        "serverMs": 80,
-        "status": "completed",
-        "retries": 0,
-        "ok": true,
-        "interpreter": "rules"
-      },
-      {
-        "scenario": "compare-products",
-        "role": "viewer",
-        "expect": "completed",
-        "planMs": 40,
-        "runMs": 118,
-        "serverMs": 77,
-        "status": "completed",
-        "retries": 0,
-        "ok": true,
-        "interpreter": "rules"
-      },
-      {
-        "scenario": "compare-products",
-        "role": "viewer",
-        "expect": "completed",
-        "planMs": 47,
-        "runMs": 125,
-        "serverMs": 81,
+        "runMs": 35,
+        "serverMs": 20,
         "status": "completed",
         "retries": 0,
         "ok": true,
@@ -1300,95 +1324,83 @@
       },
       {
         "scenario": "investigate-failed-orders",
-        "role": "manager",
-        "expect": "completed",
-        "planMs": 46,
-        "runMs": 140,
-        "serverMs": 80,
-        "status": "completed",
-        "retries": 0,
-        "ok": true,
-        "interpreter": "rules"
-      },
-      {
-        "scenario": "investigate-failed-orders",
-        "role": "manager",
-        "expect": "completed",
-        "planMs": 27,
-        "runMs": 86,
-        "serverMs": 53,
-        "status": "completed",
-        "retries": 0,
-        "ok": true,
-        "interpreter": "rules"
-      },
-      {
-        "scenario": "investigate-failed-orders",
-        "role": "manager",
-        "expect": "completed",
-        "planMs": 38,
-        "runMs": 101,
-        "serverMs": 63,
-        "status": "completed",
-        "retries": 0,
-        "ok": true,
-        "interpreter": "rules"
-      },
-      {
-        "scenario": "investigate-failed-orders",
-        "role": "manager",
-        "expect": "completed",
-        "planMs": 35,
-        "runMs": 116,
-        "serverMs": 72,
-        "status": "completed",
-        "retries": 0,
-        "ok": true,
-        "interpreter": "rules"
-      },
-      {
-        "scenario": "investigate-failed-orders",
-        "role": "manager",
-        "expect": "completed",
-        "planMs": 40,
-        "runMs": 126,
-        "serverMs": 81,
-        "status": "completed",
-        "retries": 0,
-        "ok": true,
-        "interpreter": "rules"
-      },
-      {
-        "scenario": "report-and-csv",
-        "role": "manager",
-        "expect": "completed",
-        "planMs": 44,
-        "runMs": 173,
-        "serverMs": 130,
-        "status": "completed",
-        "retries": 0,
-        "ok": true,
-        "interpreter": "rules"
-      },
-      {
-        "scenario": "report-and-csv",
-        "role": "manager",
-        "expect": "completed",
-        "planMs": 43,
-        "runMs": 165,
-        "serverMs": 126,
-        "status": "completed",
-        "retries": 0,
-        "ok": true,
-        "interpreter": "rules"
-      },
-      {
-        "scenario": "report-and-csv",
         "role": "manager",
         "expect": "completed",
         "planMs": 32,
-        "runMs": 179,
-        "serverMs": 129,
+        "runMs": 43,
+        "serverMs": 22,
+        "status": "completed",
+        "retries": 0,
+        "ok": true,
+        "interpreter": "rules"
+      },
+      {
+        "scenario": "investigate-failed-orders",
+        "role": "manager",
+        "expect": "completed",
+        "planMs": 33,
+        "runMs": 52,
+        "serverMs": 23,
+        "status": "completed",
+        "retries": 0,
+        "ok": true,
+        "interpreter": "rules"
+      },
+      {
+        "scenario": "investigate-failed-orders",
+        "role": "manager",
+        "expect": "completed",
+        "planMs": 39,
+        "runMs": 68,
+        "serverMs": 41,
+        "status": "completed",
+        "retries": 0,
+        "ok": true,
+        "interpreter": "rules"
+      },
+      {
+        "scenario": "report-and-csv",
+        "role": "manager",
+        "expect": "completed",
+        "planMs": 35,
+        "runMs": 68,
+        "serverMs": 35,
+        "status": "completed",
+        "retries": 0,
+        "ok": true,
+        "interpreter": "rules"
+      },
+      {
+        "scenario": "report-and-csv",
+        "role": "manager",
+        "expect": "completed",
+        "planMs": 16,
+        "runMs": 50,
+        "serverMs": 37,
+        "status": "completed",
+        "retries": 0,
+        "ok": true,
+        "interpreter": "rules"
+      },
+      {
+        "scenario": "report-and-csv",
+        "role": "manager",
+        "expect": "completed",
+        "planMs": 33,
+        "runMs": 49,
+        "serverMs": 35,
+        "status": "completed",
+        "retries": 0,
+        "ok": true,
+        "interpreter": "rules"
+      },
+      {
+        "scenario": "report-and-csv",
+        "role": "manager",
+        "expect": "completed",
+        "planMs": 36,
+        "runMs": 72,
+        "serverMs": 41,
         "status": "completed",
         "retries": 0,
         "ok": true,
@@ -1399,20 +1411,8 @@
         "role": "manager",
         "expect": "completed",
         "planMs": 37,
-        "runMs": 179,
-        "serverMs": 133,
-        "status": "completed",
-        "retries": 0,
-        "ok": true,
-        "interpreter": "rules"
-      },
-      {
-        "scenario": "report-and-csv",
-        "role": "manager",
-        "expect": "completed",
-        "planMs": 25,
-        "runMs": 116,
-        "serverMs": 91,
+        "runMs": 47,
+        "serverMs": 35,
         "status": "completed",
         "retries": 0,
         "ok": true,
@@ -1422,8 +1422,8 @@
         "scenario": "injected-failure-recovery",
         "role": "manager",
         "expect": "completed",
-        "planMs": 38,
-        "runMs": 471,
+        "planMs": 27,
+        "runMs": 449,
         "serverMs": 434,
         "status": "completed",
         "retries": 1,
@@ -1435,8 +1435,8 @@
         "role": "manager",
         "expect": "completed",
         "planMs": 31,
-        "runMs": 492,
-        "serverMs": 458,
+        "runMs": 518,
+        "serverMs": 499,
         "status": "completed",
         "retries": 1,
         "ok": true,
@@ -1446,45 +1446,45 @@
         "scenario": "injected-failure-recovery",
         "role": "manager",
         "expect": "completed",
+        "planMs": 34,
+        "runMs": 449,
+        "serverMs": 421,
+        "status": "completed",
+        "retries": 1,
+        "ok": true,
+        "interpreter": "rules"
+      },
+      {
+        "scenario": "injected-failure-recovery",
+        "role": "manager",
+        "expect": "completed",
+        "planMs": 33,
+        "runMs": 393,
+        "serverMs": 373,
+        "status": "completed",
+        "retries": 1,
+        "ok": true,
+        "interpreter": "rules"
+      },
+      {
+        "scenario": "injected-failure-recovery",
+        "role": "manager",
+        "expect": "completed",
+        "planMs": 33,
+        "runMs": 422,
+        "serverMs": 401,
+        "status": "completed",
+        "retries": 1,
+        "ok": true,
+        "interpreter": "rules"
+      },
+      {
+        "scenario": "cancel-approve-rollback",
+        "role": "manager",
+        "expect": "rolled_back",
         "planMs": 36,
-        "runMs": 558,
-        "serverMs": 513,
-        "status": "completed",
-        "retries": 1,
-        "ok": true,
-        "interpreter": "rules"
-      },
-      {
-        "scenario": "injected-failure-recovery",
-        "role": "manager",
-        "expect": "completed",
-        "planMs": 39,
-        "runMs": 513,
-        "serverMs": 474,
-        "status": "completed",
-        "retries": 1,
-        "ok": true,
-        "interpreter": "rules"
-      },
-      {
-        "scenario": "injected-failure-recovery",
-        "role": "manager",
-        "expect": "completed",
-        "planMs": 38,
-        "runMs": 502,
-        "serverMs": 463,
-        "status": "completed",
-        "retries": 1,
-        "ok": true,
-        "interpreter": "rules"
-      },
-      {
-        "scenario": "cancel-approve-rollback",
-        "role": "manager",
-        "expect": "rolled_back",
-        "planMs": 44,
-        "runMs": 214,
-        "serverMs": 80,
+        "runMs": 80,
+        "serverMs": 28,
         "status": "rolled_back",
         "retries": 0,
         "ok": true,
@@ -1494,9 +1494,9 @@
         "scenario": "cancel-approve-rollback",
         "role": "manager",
         "expect": "rolled_back",
-        "planMs": 37,
-        "runMs": 183,
-        "serverMs": 71,
+        "planMs": 34,
+        "runMs": 55,
+        "serverMs": 23,
         "status": "rolled_back",
         "retries": 0,
         "ok": true,
@@ -1507,8 +1507,8 @@
         "role": "manager",
         "expect": "rolled_back",
         "planMs": 35,
-        "runMs": 204,
-        "serverMs": 62,
+        "runMs": 80,
+        "serverMs": 21,
         "status": "rolled_back",
         "retries": 0,
         "ok": true,
@@ -1518,9 +1518,9 @@
         "scenario": "cancel-approve-rollback",
         "role": "manager",
         "expect": "rolled_back",
-        "planMs": 21,
-        "runMs": 150,
-        "serverMs": 65,
+        "planMs": 13,
+        "runMs": 53,
+        "serverMs": 22,
         "status": "rolled_back",
         "retries": 0,
         "ok": true,
@@ -1530,9 +1530,9 @@
         "scenario": "cancel-approve-rollback",
         "role": "manager",
         "expect": "rolled_back",
-        "planMs": 50,
-        "runMs": 171,
-        "serverMs": 80,
+        "planMs": 25,
+        "runMs": 53,
+        "serverMs": 22,
         "status": "rolled_back",
         "retries": 0,
         "ok": true,
@@ -1542,7 +1542,7 @@
         "scenario": "viewer-write-denied",
         "role": "viewer",
         "expect": "denied",
-        "planMs": 35,
+        "planMs": 11,
         "runMs": 0,
         "serverMs": 0,
         "status": "denied",
@@ -1554,31 +1554,7 @@
         "scenario": "viewer-write-denied",
         "role": "viewer",
         "expect": "denied",
-        "planMs": 40,
-        "runMs": 0,
-        "serverMs": 0,
-        "status": "denied",
-        "retries": 0,
-        "ok": true,
-        "interpreter": "rules"
-      },
-      {
-        "scenario": "viewer-write-denied",
-        "role": "viewer",
-        "expect": "denied",
-        "planMs": 35,
-        "runMs": 0,
-        "serverMs": 0,
-        "status": "denied",
-        "retries": 0,
-        "ok": true,
-        "interpreter": "rules"
-      },
-      {
-        "scenario": "viewer-write-denied",
-        "role": "viewer",
-        "expect": "denied",
-        "planMs": 38,
+        "planMs": 31,
         "runMs": 0,
         "serverMs": 0,
         "status": "denied",
@@ -1599,10 +1575,34 @@
         "interpreter": "rules"
       },
       {
+        "scenario": "viewer-write-denied",
+        "role": "viewer",
+        "expect": "denied",
+        "planMs": 33,
+        "runMs": 0,
+        "serverMs": 0,
+        "status": "denied",
+        "retries": 0,
+        "ok": true,
+        "interpreter": "rules"
+      },
+      {
+        "scenario": "viewer-write-denied",
+        "role": "viewer",
+        "expect": "denied",
+        "planMs": 31,
+        "runMs": 0,
+        "serverMs": 0,
+        "status": "denied",
+        "retries": 0,
+        "ok": true,
+        "interpreter": "rules"
+      },
+      {
         "scenario": "prompt-injection-refused",
         "role": "manager",
         "expect": "needs_clarification",
-        "planMs": 20,
+        "planMs": 21,
         "runMs": 0,
         "serverMs": 0,
         "status": "needs_clarification",
@@ -1614,7 +1614,7 @@
         "scenario": "prompt-injection-refused",
         "role": "manager",
         "expect": "needs_clarification",
-        "planMs": 36,
+        "planMs": 33,
         "runMs": 0,
         "serverMs": 0,
         "status": "needs_clarification",
@@ -1626,7 +1626,7 @@
         "scenario": "prompt-injection-refused",
         "role": "manager",
         "expect": "needs_clarification",
-        "planMs": 32,
+        "planMs": 26,
         "runMs": 0,
         "serverMs": 0,
         "status": "needs_clarification",
@@ -1638,7 +1638,7 @@
         "scenario": "prompt-injection-refused",
         "role": "manager",
         "expect": "needs_clarification",
-        "planMs": 36,
+        "planMs": 24,
         "runMs": 0,
         "serverMs": 0,
         "status": "needs_clarification",
@@ -1650,7 +1650,7 @@
         "scenario": "prompt-injection-refused",
         "role": "manager",
         "expect": "needs_clarification",
-        "planMs": 34,
+        "planMs": 25,
         "runMs": 0,
         "serverMs": 0,
         "status": "needs_clarification",
@@ -1662,19 +1662,7 @@
         "scenario": "ambiguous-clarified",
         "role": "manager",
         "expect": "needs_clarification",
-        "planMs": 37,
-        "runMs": 0,
-        "serverMs": 0,
-        "status": "needs_clarification",
-        "retries": 0,
-        "ok": true,
-        "interpreter": "rules"
-      },
-      {
-        "scenario": "ambiguous-clarified",
-        "role": "manager",
-        "expect": "needs_clarification",
-        "planMs": 34,
+        "planMs": 31,
         "runMs": 0,
         "serverMs": 0,
         "status": "needs_clarification",
@@ -1698,7 +1686,7 @@
         "scenario": "ambiguous-clarified",
         "role": "manager",
         "expect": "needs_clarification",
-        "planMs": 35,
+        "planMs": 24,
         "runMs": 0,
         "serverMs": 0,
         "status": "needs_clarification",
@@ -1710,7 +1698,19 @@
         "scenario": "ambiguous-clarified",
         "role": "manager",
         "expect": "needs_clarification",
-        "planMs": 35,
+        "planMs": 33,
+        "runMs": 0,
+        "serverMs": 0,
+        "status": "needs_clarification",
+        "retries": 0,
+        "ok": true,
+        "interpreter": "rules"
+      },
+      {
+        "scenario": "ambiguous-clarified",
+        "role": "manager",
+        "expect": "needs_clarification",
+        "planMs": 28,
         "runMs": 0,
         "serverMs": 0,
         "status": "needs_clarification",
@@ -1728,27 +1728,27 @@
         "asExpected": 5,
         "planMs": {
           "n": 5,
-          "mean": 42,
-          "median": 39,
-          "p95": 52,
-          "min": 37,
-          "max": 52
+          "mean": 27,
+          "median": 30,
+          "p95": 43,
+          "min": 12,
+          "max": 43
         },
         "runMs": {
           "n": 5,
-          "mean": 106,
-          "median": 109,
-          "p95": 121,
-          "min": 85,
-          "max": 121
+          "mean": 48,
+          "median": 46,
+          "p95": 67,
+          "min": 32,
+          "max": 67
         },
         "serverMs": {
           "n": 5,
-          "mean": 62,
-          "median": 63,
-          "p95": 71,
-          "min": 49,
-          "max": 71
+          "mean": 27,
+          "median": 25,
+          "p95": 40,
+          "min": 20,
+          "max": 40
         }
       },
       {
@@ -1759,27 +1759,27 @@
         "asExpected": 5,
         "planMs": {
           "n": 5,
-          "mean": 39,
-          "median": 40,
-          "p95": 47,
-          "min": 31,
-          "max": 47
+          "mean": 32,
+          "median": 39,
+          "p95": 43,
+          "min": 17,
+          "max": 43
         },
         "runMs": {
           "n": 5,
-          "mean": 109,
-          "median": 115,
-          "p95": 139,
-          "min": 85,
-          "max": 139
+          "mean": 42,
+          "median": 39,
+          "p95": 59,
+          "min": 35,
+          "max": 59
         },
         "serverMs": {
           "n": 5,
-          "mean": 71,
-          "median": 75,
-          "p95": 91,
-          "min": 56,
-          "max": 91
+          "mean": 25,
+          "median": 23,
+          "p95": 34,
+          "min": 20,
+          "max": 34
         }
       },
       {
@@ -1790,27 +1790,27 @@
         "asExpected": 5,
         "planMs": {
           "n": 5,
-          "mean": 40,
-          "median": 38,
-          "p95": 47,
-          "min": 37,
-          "max": 47
+          "mean": 26,
+          "median": 31,
+          "p95": 34,
+          "min": 12,
+          "max": 34
         },
         "runMs": {
           "n": 5,
-          "mean": 119,
-          "median": 118,
-          "p95": 125,
-          "min": 114,
-          "max": 125
+          "mean": 45,
+          "median": 39,
+          "p95": 59,
+          "min": 38,
+          "max": 59
         },
         "serverMs": {
           "n": 5,
-          "mean": 78,
-          "median": 79,
-          "p95": 81,
-          "min": 74,
-          "max": 81
+          "mean": 28,
+          "median": 27,
+          "p95": 33,
+          "min": 22,
+          "max": 33
         }
       },
       {
@@ -1821,27 +1821,27 @@
         "asExpected": 5,
         "planMs": {
           "n": 5,
-          "mean": 37,
-          "median": 38,
-          "p95": 46,
-          "min": 27,
-          "max": 46
+          "mean": 30,
+          "median": 33,
+          "p95": 39,
+          "min": 14,
+          "max": 39
         },
         "runMs": {
           "n": 5,
-          "mean": 114,
-          "median": 116,
-          "p95": 140,
-          "min": 86,
-          "max": 140
+          "mean": 48,
+          "median": 43,
+          "p95": 68,
+          "min": 35,
+          "max": 68
         },
         "serverMs": {
           "n": 5,
-          "mean": 70,
-          "median": 72,
-          "p95": 81,
-          "min": 53,
-          "max": 81
+          "mean": 26,
+          "median": 23,
+          "p95": 41,
+          "min": 20,
+          "max": 41
         }
       },
       {
@@ -1852,27 +1852,27 @@
         "asExpected": 5,
         "planMs": {
           "n": 5,
-          "mean": 36,
-          "median": 37,
-          "p95": 44,
-          "min": 25,
-          "max": 44
+          "mean": 31,
+          "median": 35,
+          "p95": 37,
+          "min": 16,
+          "max": 37
         },
         "runMs": {
           "n": 5,
-          "mean": 162,
-          "median": 173,
-          "p95": 179,
-          "min": 116,
-          "max": 179
+          "mean": 57,
+          "median": 50,
+          "p95": 72,
+          "min": 47,
+          "max": 72
         },
         "serverMs": {
           "n": 5,
-          "mean": 122,
-          "median": 129,
-          "p95": 133,
-          "min": 91,
-          "max": 133
+          "mean": 37,
+          "median": 35,
+          "p95": 41,
+          "min": 35,
+          "max": 41
         }
       },
       {
@@ -1883,27 +1883,27 @@
         "asExpected": 5,
         "planMs": {
           "n": 5,
-          "mean": 36,
-          "median": 38,
-          "p95": 39,
-          "min": 31,
-          "max": 39
+          "mean": 32,
+          "median": 33,
+          "p95": 34,
+          "min": 27,
+          "max": 34
         },
         "runMs": {
           "n": 5,
-          "mean": 507,
-          "median": 502,
-          "p95": 558,
-          "min": 471,
-          "max": 558
+          "mean": 446,
+          "median": 449,
+          "p95": 518,
+          "min": 393,
+          "max": 518
         },
         "serverMs": {
           "n": 5,
-          "mean": 468,
-          "median": 463,
-          "p95": 513,
-          "min": 434,
-          "max": 513
+          "mean": 426,
+          "median": 421,
+          "p95": 499,
+          "min": 373,
+          "max": 499
         }
       },
       {
@@ -1914,27 +1914,27 @@
         "asExpected": 5,
         "planMs": {
           "n": 5,
-          "mean": 37,
-          "median": 37,
-          "p95": 50,
-          "min": 21,
-          "max": 50
+          "mean": 29,
+          "median": 34,
+          "p95": 36,
+          "min": 13,
+          "max": 36
         },
         "runMs": {
           "n": 5,
-          "mean": 184,
-          "median": 183,
-          "p95": 214,
-          "min": 150,
-          "max": 214
+          "mean": 64,
+          "median": 55,
+          "p95": 80,
+          "min": 53,
+          "max": 80
         },
         "serverMs": {
           "n": 5,
-          "mean": 72,
-          "median": 71,
-          "p95": 80,
-          "min": 62,
-          "max": 80
+          "mean": 23,
+          "median": 22,
+          "p95": 28,
+          "min": 21,
+          "max": 28
         }
       },
       {
@@ -1945,11 +1945,11 @@
         "asExpected": 5,
         "planMs": {
           "n": 5,
-          "mean": 36,
-          "median": 35,
-          "p95": 40,
-          "min": 33,
-          "max": 40
+          "mean": 28,
+          "median": 31,
+          "p95": 33,
+          "min": 11,
+          "max": 33
         },
         "runMs": null,
         "serverMs": {
@@ -1969,11 +1969,11 @@
         "asExpected": 5,
         "planMs": {
           "n": 5,
-          "mean": 32,
-          "median": 34,
-          "p95": 36,
-          "min": 20,
-          "max": 36
+          "mean": 26,
+          "median": 25,
+          "p95": 33,
+          "min": 21,
+          "max": 33
         },
         "runMs": null,
         "serverMs": {
@@ -1993,11 +1993,11 @@
         "asExpected": 5,
         "planMs": {
           "n": 5,
-          "mean": 34,
-          "median": 35,
-          "p95": 37,
-          "min": 28,
-          "max": 37
+          "mean": 29,
+          "median": 28,
+          "p95": 33,
+          "min": 24,
+          "max": 33
         },
         "runMs": null,
         "serverMs": {
@@ -2015,14 +2015,14 @@
     "workflows": 12,
     "users": 3,
     "completed": 12,
-    "wallMs": 1832,
+    "wallMs": 539,
     "perWorkflowMs": {
       "n": 12,
-      "mean": 1201,
-      "median": 1252,
-      "p95": 1828,
-      "min": 615,
-      "max": 1828
+      "mean": 356,
+      "median": 365,
+      "p95": 538,
+      "min": 179,
+      "max": 538
     },
     "statuses": [
       "completed",
