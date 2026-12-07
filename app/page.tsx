@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { LandingPage } from "@/features/landing/landing-page"
+import { Landing3D } from "@/features/landing-3d/landing-3d"
 
 export const metadata: Metadata = {
   title: { absolute: "WebIntentOS: stop navigating, start accomplishing" },
@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 }
 
 export default function Page() {
-  return <LandingPage />
+  return <Landing3D />
 }
