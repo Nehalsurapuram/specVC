@@ -25,6 +25,20 @@ for (const file of [".env.local", ".env"]) {
 
 const command = process.argv[2]
 
+/**
+ * DB_RESEED_ON_BUILD=true makes `setup` (run by `npm run vercel-build`) replace
+ * the business data. On Vercel it only acts in production builds, so preview
+ * builds never reset the shared demo.
+ */
+function reseedRequested(): boolean {
+  if (process.env.DB_RESEED_ON_BUILD !== "true") return false
+  if (process.env.VERCEL && process.env.VERCEL_ENV !== "production") {
+    console.log(`DB_RESEED_ON_BUILD ignored: this is a ${process.env.VERCEL_ENV ?? "non-production"} build.`)
+    return false
+  }
+  return true
+}
+
 async function main() {
   const handle = await openDatabase()
   const target = handle.kind === "pglite" ? "embedded PGlite (.data/pglite)" : handle.kind === "neon" ? "Neon" : "PostgreSQL"
@@ -41,7 +55,15 @@ async function main() {
       case "setup":
         await migrateDatabase(handle)
         console.log("Migrations applied.")
-        console.log((await seedIfEmpty(handle.db)) ? "Seeded." : "Already seeded; nothing to do.")
+        if ((await seedIfEmpty(handle.db)) === true) {
+          console.log("Seeded.")
+        } else if (reseedRequested()) {
+          // One-off reset of a hosted demo (see docs/deploying.md): turn the flag on, deploy once, turn it off.
+          await reseedBusinessData(handle.db)
+          console.log("DB_RESEED_ON_BUILD: business data replaced. Users, workflows and the audit trail were kept. Remove the flag now.")
+        } else {
+          console.log("Already seeded; nothing to do.")
+        }
         break
       case "reseed":
         await reseedBusinessData(handle.db)
