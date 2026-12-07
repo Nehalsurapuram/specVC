@@ -165,7 +165,7 @@ npm run lint
 | `queries.test.ts` | Aggregate counts in list queries |
 | `users-and-limits.test.ts` | The shared rate limiter (concurrent hits counted once, windows, hashed keys), the last-administrator race, demo-account protection |
 
-`npm run a11y` (with the app running) checks every screen in light and dark themes with axe-core against WCAG 2.2 A/AA rules and exits non-zero on any violation. `npm run benchmark` is described above.
+`npm run a11y` (with the app running) checks every screen in light and dark themes with axe-core against WCAG 2.2 A/AA rules and exits non-zero on any violation. `npm run benchmark` is described above. `npm run demo-check` runs the five demonstration scenarios against a running app (`DEMO_BASE`, default `http://localhost:3000`) and verifies each effect.
 
 ## Known limits
 

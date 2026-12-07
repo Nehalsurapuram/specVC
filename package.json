@@ -19,7 +19,8 @@
     "db:reset": "tsx scripts/db.ts reset",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "benchmark": "node scripts/benchmark/run.mjs",
-    "a11y": "node scripts/a11y.mjs"
+    "a11y": "node scripts/a11y.mjs",
+    "demo-check": "node scripts/demo-check.mjs"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.115",

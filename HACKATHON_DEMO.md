@@ -20,6 +20,7 @@ npm run dev          # http://localhost:3000, embedded PostgreSQL (PGlite), seed
 - No AI key is needed. Without one, the deterministic rule interpreter handles every prompt below. With `AI_PROVIDER` and a key set (see `.env.example`), a model interprets free-form requests and the same validation, permission and confirmation path still applies.
 - In the Intent Studio, keep **Update the app as the workflow runs** on to watch the app navigate. Turn it off to stay on the Studio and read every step.
 - Run `npm run db:reseed` to restore the business data between rehearsals. Users, workflow history and the audit trail are kept.
+- Before presenting, `npm run demo-check` runs all five scenarios below and checks each effect (21 checks). Point it at the live site with `DEMO_BASE=https://webintentos-beige.vercel.app npm run demo-check`; it leaves one saved report and five workflow runs behind.
 
 ---
 
