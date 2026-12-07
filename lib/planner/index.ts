@@ -123,7 +123,7 @@ export function templatePlan(intent: Intent, now: Date): DraftStep[] | null {
         if (!order || !intent.targetStatus) return null
         return [
           { id: "s1", tool: "updateOrderStatus", input: { order, status: intent.targetStatus, reason: intent.constraints[0] ?? null }, dependsOn: [], reason: "Change the order status after checking the allowed transition" },
-          { id: "s2", tool: "navigateToPage", input: { page: "orders", params: { open: { $ref: "s1.orderId" } } }, dependsOn: ["s1"], reason: "Open the updated order" },
+          { id: "s2", tool: "navigateToPage", input: { page: "orders", params: { open: { $ref: "s1.orderId" }, selected: { $ref: "s1.orderId" } } }, dependsOn: ["s1"], reason: "Open the updated order and highlight its row" },
         ]
       }
       if (intent.operation === "analyze") {
@@ -191,7 +191,7 @@ export function templatePlan(intent: Intent, now: Date): DraftStep[] | null {
         if (!ticket || !intent.targetStatus) return null
         return [
           { id: "s1", tool: "updateTicketStatus", input: { ticket, status: intent.targetStatus }, dependsOn: [], reason: "Change the ticket status after checking the allowed transition" },
-          { id: "s2", tool: "navigateToPage", input: { page: "tickets", params: { open: { $ref: "s1.ticketId" } } }, dependsOn: ["s1"], reason: "Open the updated ticket" },
+          { id: "s2", tool: "navigateToPage", input: { page: "tickets", params: { open: { $ref: "s1.ticketId" }, selected: { $ref: "s1.ticketId" } } }, dependsOn: ["s1"], reason: "Open the updated ticket and highlight its row" },
         ]
       }
       const status = statuses(f.status, TICKET_STATUSES)

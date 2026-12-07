@@ -3,6 +3,8 @@
 import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
 
+import { postJson } from "@/lib/client/fetch"
+
 import { DRIVE_SCENARIOS, type DriveScenario } from "./scenarios"
 
 type StepStatus = "pending" | "validating" | "running" | "awaiting" | "retrying" | "done"
@@ -22,8 +24,9 @@ class Cancelled extends Error {}
 
 /**
  * A local preview of the pipeline: interpret, plan, permission check, approval,
- * retry, verify. It plays timers only; "Run it for real" opens the Intent Studio
- * with the same objective, where the server does the work.
+ * retry, verify. It plays timers only; "Run this for real" signs in as the
+ * Manager demo account and opens the Intent Studio with the same objective
+ * prefilled, where the server does the work against the synthetic data.
  */
 export function TestDrive() {
   const [scenarioId, setScenarioId] = useState(DRIVE_SCENARIOS[0].id)
@@ -33,6 +36,8 @@ export function TestDrive() {
   const [notes, setNotes] = useState<(string | null)[]>(() => scenario.steps.map(() => null))
   const [message, setMessage] = useState("Pick an objective and press Run.")
   const abortRef = useRef<AbortController | null>(null)
+  const [signingIn, setSigningIn] = useState(false)
+  const [signInError, setSignInError] = useState<string | null>(null)
   const approveRef = useRef<(() => void) | null>(null)
 
   useEffect(() => () => abortRef.current?.abort(), [])
@@ -132,6 +137,24 @@ export function TestDrive() {
 
   const busy = phase !== "idle" && phase !== "done"
   const studioHref = `/studio?prompt=${encodeURIComponent(scenario.prompt)}`
+  const signInHref = `/sign-in?next=${encodeURIComponent(studioHref)}`
+
+  /** Signs in with the one-click Manager demo account and opens the same intent, prefilled (not run), in the Studio. */
+  async function runForReal() {
+    abortRef.current?.abort()
+    setSigningIn(true)
+    setSignInError(null)
+    try {
+      await postJson("/api/auth/demo", { role: "manager" })
+      // A full load, so the app starts with the new session cookie (the landing page is outside the app shell).
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.assign(studioHref)
+    } catch {
+      // Demo sign-in turned off (or unavailable): the normal sign-in page returns to the same intent.
+      setSignInError("One-click demo sign-in is unavailable.")
+      setSigningIn(false)
+    }
+  }
 
   return (
     <div className="id-demo" data-reveal>
@@ -139,7 +162,7 @@ export function TestDrive() {
         <span>
           <i /> INTENT STUDIO / PREVIEW
         </span>
-        <span>PLAYS LOCALLY · NOTHING IS SENT</span>
+        <span>SIMULATED LOCALLY · NOTHING IS SENT</span>
       </div>
       <div className="id-demo-body">
         <div className="id-controls">
@@ -188,10 +211,14 @@ export function TestDrive() {
           <p className="id-status" aria-live="polite">
             {message}
           </p>
-          {phase === "done" && (
-            <Link className="id-real" href={studioHref}>
-              RUN IT FOR REAL IN THE STUDIO <b aria-hidden>↗</b>
-            </Link>
+          <p className="id-status">Preview: simulated locally. Sign in to run it against live (synthetic) data.</p>
+          <button type="button" className="id-real" disabled={busy || signingIn} onClick={() => void runForReal()}>
+            {signingIn ? "SIGNING IN AS MANAGER…" : "RUN THIS FOR REAL"} <b aria-hidden>→</b>
+          </button>
+          {signInError && (
+            <p className="id-status" role="alert">
+              {signInError} <Link href={signInHref}>Sign in</Link>
+            </p>
           )}
         </div>
 

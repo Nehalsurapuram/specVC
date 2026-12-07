@@ -39,11 +39,27 @@ export interface PreconditionResult {
 
 export interface VerificationResult {
   ok: boolean
+  /** The field compared, e.g. "status" (postconditions). */
+  field?: string
   /** What the engine expected to find after the action. */
   expected: unknown
   /** What it actually found when it re-read the database. */
   actual: unknown
   message: string
+}
+
+/**
+ * What a write promises about the state it leaves behind, checked by re-reading
+ * through a registered read tool (never by trusting the write's own output).
+ */
+export interface Postcondition {
+  /** A registered read tool and its input. The engine runs it, permission-checked, after the write. */
+  read: { tool: string; input: Record<string, unknown> }
+  /** The field the user sees, e.g. "status". */
+  field: string
+  expected: string
+  /** Extracts the value found from the read tool's output. */
+  actual: (readOutput: unknown) => string
 }
 
 /** What a tool returns on success, besides its typed output. */
@@ -82,8 +98,12 @@ export interface ToolDefinition<I extends z.ZodType = z.ZodType, O extends z.Zod
   expectedResult: (input: z.infer<I>) => string
   preconditions?: (input: z.infer<I>, ctx: ToolContext) => Promise<PreconditionResult>
   execute: (input: z.infer<I>, ctx: ToolContext) => Promise<{ output: z.infer<O>; effects: ToolEffects }>
-  /** Re-reads the database or application state and compares it with what the step promised. */
+  /** A plain-language objective this tool serves, offered as a suggestion when a request is not supported. */
+  example?: string
+  /** Read tools: checks the result against the requested filters (counts, ranges). */
   verify?: (input: z.infer<I>, output: z.infer<O>, ctx: ToolContext) => Promise<VerificationResult>
+  /** Write tools: the state the write promises, re-read through a read tool. Null when there is nothing to check. */
+  postcondition?: (input: z.infer<I>, output: z.infer<O>) => Postcondition | null
   /** Undoes a completed write when a later step fails, or on an explicit rollback. */
   compensate?: (input: z.infer<I>, output: z.infer<O>, ctx: ToolContext) => Promise<{ summary: string; restored?: unknown }>
 }

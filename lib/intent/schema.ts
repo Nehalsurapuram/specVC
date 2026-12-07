@@ -83,6 +83,34 @@ export const EMPTY_FILTERS: IntentFilters = {
 }
 
 /**
+ * A question the server asks instead of guessing: which of two matching
+ * records, a missing parameter, an ambiguous period, or a low-confidence
+ * reading. Options are one-click answers; a free-text answer is also accepted.
+ * Either is merged into the original intent and the same workflow is re-planned.
+ */
+export const ClarificationOptionSchema = z.object({ label: z.string().min(1).max(160), value: z.string().min(1).max(80) })
+export const CLARIFICATION_FIELDS = ["objective", "order", "status", "dateRange", "filters", "confirm", "details"] as const
+export const ClarificationSchema = z.object({
+  needed: z.literal(true),
+  question: z.string().min(1).max(400),
+  field: z.enum(CLARIFICATION_FIELDS),
+  options: z.array(ClarificationOptionSchema).max(6),
+})
+export type Clarification = z.infer<typeof ClarificationSchema>
+export type ClarificationField = (typeof CLARIFICATION_FIELDS)[number]
+
+/** What choosing an option changes in the intent. Kept on the server with the question; the client only sends the option's value. */
+export interface IntentPatch {
+  entities?: Intent["entities"]
+  filters?: Partial<IntentFilters>
+  targetStatus?: string
+  /** Replace the command and interpret it again (a suggested objective). */
+  command?: string
+  /** The user confirmed the reading as it is. */
+  confirm?: boolean
+}
+
+/**
  * A plan step proposed by the LLM. Tool inputs differ per tool, so the model
  * returns them JSON-encoded; the planner parses each against the tool's own
  * Zod schema and discards the proposal if any step is invalid.

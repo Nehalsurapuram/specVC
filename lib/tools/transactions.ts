@@ -65,6 +65,7 @@ export function transactionPageParams(input: z.infer<typeof TransactionFilters>,
 
 export const searchTransactions = defineTool({
   name: "searchTransactions",
+  example: "Find all failed transactions from the last seven days.",
   title: "Search transactions",
   description: "Finds payment and refund transactions by status, method, type, customer, date range and text. Returns the matching count, a preview and all matching ids.",
   module: "transactions",
@@ -127,6 +128,7 @@ const BreakdownRow = z.object({ count: z.number() }).passthrough()
 
 export const analyzeFailedTransactions = defineTool({
   name: "analyzeFailedTransactions",
+  example: "Analyze why transactions failed in the last 30 days.",
   title: "Analyze failed transactions",
   description: "Groups failed payments in a date range by failure code, processor, payment method and day, and finds customers with repeated failures. Explanations are computed from stored codes, not generated.",
   module: "transactions",

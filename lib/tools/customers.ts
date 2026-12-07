@@ -14,6 +14,7 @@ const CustomerSummary = z.object({ id: z.string(), name: z.string(), company: z.
 
 export const getCustomerDetails = defineTool({
   name: "getCustomerDetails",
+  example: "Find customers with unresolved support tickets.",
   title: "Get customer details",
   description: "Loads customer records (contact, segment, open tickets, orders, lifetime value) by id, or customers with unresolved tickets.",
   module: "customers",
@@ -46,6 +47,7 @@ const TicketSummary = z.object({ id: z.string(), number: z.string(), customerId:
 
 export const searchSupportTickets = defineTool({
   name: "searchSupportTickets",
+  example: "Find urgent unresolved support tickets.",
   title: "Search support tickets",
   description: 'Finds support tickets by status ("unresolved" means open, in progress or waiting), priority, customer and text.',
   module: "tickets",
@@ -132,11 +134,12 @@ export const updateTicketStatus = defineTool({
       },
     }
   },
-  async verify(_input, output, ctx) {
-    const [row] = await ctx.db.select({ status: t.supportTickets.status }).from(t.supportTickets).where(eq(t.supportTickets.id, output.ticketId)).limit(1)
-    const ok = row?.status === output.status
-    return { ok, expected: output.status, actual: row?.status ?? "missing", message: ok ? `Re-read ticket ${output.number}: status is ${output.status}.` : `Ticket ${output.number} reads ${row?.status ?? "missing"}.` }
-  },
+  postcondition: (_input, output) => ({
+    read: { tool: "readRecords", input: { resource: "tickets", ids: [output.ticketId] } },
+    field: "status",
+    expected: output.status,
+    actual: (read) => (read as { records: { status: string }[] }).records[0]?.status ?? "missing",
+  }),
   async compensate(_input, output, ctx) {
     if (output.previousStatus === output.status) return { summary: `Ticket ${output.number} was not changed.` }
     await ctx.db.update(t.supportTickets).set({ status: output.previousStatus, updatedAt: ctx.now }).where(and(eq(t.supportTickets.id, output.ticketId), eq(t.supportTickets.status, output.status)))

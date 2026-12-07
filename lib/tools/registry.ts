@@ -1,6 +1,7 @@
 import { getCustomerDetails, searchSupportTickets, updateTicketStatus } from "./customers"
 import { checkInventory, compareProducts, createRestockTask } from "./inventory"
 import { analyzeFailedOrders, searchOrders, updateOrderStatus } from "./orders"
+import { lookupCustomers, readRecords } from "./records"
 import { exportCSV, generateReport } from "./reports"
 import { analyzeFailedTransactions, filterTransactions, searchTransactions } from "./transactions"
 import type { AnyTool } from "./types"
@@ -27,6 +28,8 @@ const TOOLS: AnyTool[] = [
   exportCSV,
   navigateToPage,
   updateDashboardFilters,
+  readRecords,
+  lookupCustomers,
 ]
 
 export const TOOL_REGISTRY: ReadonlyMap<string, AnyTool> = new Map(TOOLS.map((tool) => [tool.name, tool]))

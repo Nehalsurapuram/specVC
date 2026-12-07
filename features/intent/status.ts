@@ -1,4 +1,4 @@
-import { BanIcon, CheckCircle2Icon, CircleDashedIcon, CircleSlashIcon, HandIcon, Loader2Icon, RotateCcwIcon, RotateCwIcon, ShieldCheckIcon, XCircleIcon, type LucideIcon } from "lucide-react"
+import { BanIcon, CheckCircle2Icon, CircleDashedIcon, CircleSlashIcon, HandIcon, Loader2Icon, RotateCcwIcon, RotateCwIcon, ScanSearchIcon, ShieldCheckIcon, XCircleIcon, type LucideIcon } from "lucide-react"
 
 import type { Tone } from "@/kit/ui-patterns/status-badge"
 import type { StepStatus, WorkflowStatus } from "@/lib/db/schema"
@@ -13,7 +13,8 @@ export interface StatusVisual {
 export const STEP_STATUS: Record<StepStatus, StatusVisual> = {
   pending: { label: "Pending", tone: "muted", icon: CircleDashedIcon },
   validating: { label: "Validating", tone: "info", icon: ShieldCheckIcon },
-  running: { label: "Running", tone: "info", icon: Loader2Icon, spin: true },
+  running: { label: "Executing", tone: "info", icon: Loader2Icon, spin: true },
+  verifying: { label: "Verifying", tone: "info", icon: ScanSearchIcon, spin: false },
   completed: { label: "Completed", tone: "success", icon: CheckCircle2Icon },
   failed: { label: "Failed", tone: "danger", icon: XCircleIcon },
   retrying: { label: "Retrying", tone: "warning", icon: RotateCwIcon, spin: true },
@@ -27,7 +28,8 @@ export const WORKFLOW_STATUS: Record<WorkflowStatus, StatusVisual> = {
   needs_clarification: { label: "Needs clarification", tone: "warning", icon: HandIcon },
   denied: { label: "Denied", tone: "danger", icon: BanIcon },
   planned: { label: "Planned", tone: "muted", icon: CircleDashedIcon },
-  running: { label: "Running", tone: "info", icon: Loader2Icon, spin: true },
+  running: { label: "Executing", tone: "info", icon: Loader2Icon, spin: true },
+  verifying: { label: "Verifying", tone: "info", icon: ScanSearchIcon },
   awaiting_approval: { label: "Awaiting approval", tone: "warning", icon: HandIcon },
   completed: { label: "Completed", tone: "success", icon: CheckCircle2Icon },
   failed: { label: "Failed", tone: "danger", icon: XCircleIcon },

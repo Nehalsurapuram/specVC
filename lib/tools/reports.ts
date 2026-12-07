@@ -13,6 +13,7 @@ import { defineTool } from "./types"
 
 export const generateReport = defineTool({
   name: "generateReport",
+  example: "Generate a monthly sales report.",
   title: "Generate a sales report",
   description: "Builds a monthly sales report (revenue, orders, average order, failed orders and payments, refunds, channels, daily trend, top products) from stored records and saves it on the Reports page.",
   module: "reports",
@@ -52,12 +53,15 @@ export const generateReport = defineTool({
       effects: { summary: `Saved "${title}".`, newState: { reportId }, actions: [{ type: "refresh", resources: ["reports"] }] },
     }
   },
-  async verify(_input, output, ctx) {
-    const [row] = await ctx.db.select({ id: t.reports.id, data: t.reports.data }).from(t.reports).where(eq(t.reports.id, output.reportId)).limit(1)
-    const stored = row?.data as { revenueCents?: number } | undefined
-    const ok = !!row && stored?.revenueCents === output.revenueCents
-    return { ok, expected: output.revenueCents, actual: stored?.revenueCents ?? null, message: ok ? `Report ${output.reportId} is saved and its totals match.` : "The saved report is missing or its totals differ." }
-  },
+  postcondition: (_input, output) => ({
+    read: { tool: "readRecords", input: { resource: "reports", ids: [output.reportId] } },
+    field: "saved revenue",
+    expected: money(output.revenueCents),
+    actual: (read) => {
+      const record = (read as { records: { revenueCents: number | null }[] }).records[0]
+      return record ? (record.revenueCents === null ? "no totals" : money(record.revenueCents)) : "missing"
+    },
+  }),
   async compensate(_input, output, ctx) {
     await ctx.db.delete(t.reports).where(and(eq(t.reports.id, output.reportId), eq(t.reports.workflowId, ctx.workflowId ?? "")))
     return { summary: `Removed report ${output.reportId}.` }
@@ -69,6 +73,7 @@ const paramValue = z.string().max(600).regex(/^[\p{L}\p{N} _.,:@'&+-]*$/u)
 
 export const exportCSV = defineTool({
   name: "exportCSV",
+  example: "Show pending orders and export them as CSV.",
   title: "Export as CSV",
   description: "Exports a module's records as a CSV download, with the same filters the page uses (for example status=pending) or a selection of ids. At most 5,000 rows.",
   module: "reports",

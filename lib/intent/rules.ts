@@ -50,6 +50,19 @@ function parseCount(text: string): number | null {
 }
 
 const ORDER_REF = /\b(SO-\d{3,8})\b/i
+
+const NAME = "([A-Z][\\p{Ll}'-]+(?:\\s+[A-Z][\\p{Ll}'-]+)?)"
+const NOT_NAMES = new Set(["Cancel", "Mark", "Set", "Change", "Update", "Move", "The", "This", "That", "Order", "Orders", "Please", "Ship", "Fail"])
+
+/** A capitalized customer name in "Ravi's order" or "the order for Ravi Patel". Matched literally; resolved by a lookup tool later. */
+export function customerNameIn(command: string): string | null {
+  const possessive = command.match(new RegExp(`${NAME}['’]s\\s+(?:\\w+\\s+){0,2}orders?\\b`, "u"))
+  const prepositional = command.match(new RegExp(`\\borders?\\s+(?:for|of|from|placed\\s+by)\\s+${NAME}`, "u"))
+  // A sentence-initial verb is capitalized too ("Cancel Ravi's order"): drop leading command words.
+  const words = (possessive?.[1] ?? prepositional?.[1] ?? "").trim().split(/\s+/).filter(Boolean)
+  while (words.length && NOT_NAMES.has(words[0])) words.shift()
+  return words.length ? words.join(" ").slice(0, 60) : null
+}
 const TICKET_REF = /\b(TCK-\d{3,8})\b/i
 
 interface Draft {
@@ -92,6 +105,7 @@ function build(draft: Draft): Intent {
   }
 }
 
+const UNSUPPORTED = "I could not map this to a supported operation."
 const SUGGESTIONS =
   'Try an objective such as "Find all failed transactions from the last seven days", "Identify products with low inventory and create restocking tasks" or "Show pending orders and export them as CSV".'
 
@@ -148,15 +162,17 @@ export function interpretWithRules(command: string): Intent {
             : /\bfail/.test(text)
               ? "failed"
               : (ORDER_STATUSES.find((status) => new RegExp(`\\b${status}\\b`).test(text)) ?? null)
+    // "Cancel Ravi's order", "cancel the order for Ravi Patel": a customer to resolve to one order before planning.
+    const customer = orderRef ? null : customerNameIn(command)
     const missing = [
-      ...(orderRef ? [] : ["Which order? Give its number, for example SO-10042."]),
+      ...(orderRef || customer ? [] : ["Which order? Give its number, for example SO-10042."]),
       ...(target ? [] : ["Which status should the order move to (processing, shipped, delivered, cancelled or failed)?"]),
     ]
     return build({
-      objective: orderRef && target ? `Change order ${orderRef} to ${target}` : "Change an order's status",
+      objective: orderRef && target ? `Change order ${orderRef} to ${target}` : customer && target ? `Change ${customer}'s open order to ${target}` : "Change an order's status",
       module: "orders",
       operation: "update",
-      entities: orderRef ? [{ type: "order", reference: orderRef }] : [],
+      entities: orderRef ? [{ type: "order", reference: orderRef }] : customer ? [{ type: "customer", reference: customer }] : [],
       targetStatus: target,
       expectedOutput: "confirmation",
       missingInformation: missing,
@@ -380,5 +396,10 @@ export function interpretWithRules(command: string): Intent {
     }
   }
 
-  return clarification(command, `I could not map this to a supported operation. ${SUGGESTIONS}`)
+  return clarification(command, `${UNSUPPORTED} ${SUGGESTIONS}`)
+}
+
+/** True when the rule interpreter found no supported operation (as opposed to a missing detail). */
+export function isUnsupported(intent: Intent): boolean {
+  return intent.needsClarification && (intent.clarificationQuestion ?? "").startsWith(UNSUPPORTED)
 }

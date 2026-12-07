@@ -6,7 +6,7 @@ import { AppActionSchema, type AppAction } from "@/lib/app-actions/schema"
 import { ApiRequestError, getJson, postJson } from "@/lib/client/fetch"
 import type { StepStatus, WorkflowStatus } from "@/lib/db/schema"
 import type { SerializedError } from "@/lib/workflow/errors"
-import type { WorkflowEvent } from "@/lib/workflow/events"
+import type { RunCheck, StepVerification, WorkflowEvent } from "@/lib/workflow/events"
 
 import type { WorkflowView } from "./types"
 
@@ -22,7 +22,7 @@ export interface LiveStep {
   maxAttempts: number
   summary?: string
   error?: SerializedError
-  verification?: { ok: boolean; message: string } | null
+  verification?: StepVerification | null
   nextRetryMs?: number
   durationMs?: number | null
 }
@@ -38,6 +38,9 @@ export interface PendingConfirmation {
 
 type Phase = "idle" | "interpreting" | "streaming" | "settled"
 
+/** Demonstration modes: one transient failure (retried), or a postcondition that fails (rolled back). */
+export type SimulateMode = false | "transient" | "verification"
+
 interface RunState {
   phase: Phase
   workflow: WorkflowView | null
@@ -47,6 +50,10 @@ interface RunState {
   confirmation: PendingConfirmation | null
   message: string | null
   error: string | null
+  /** The last command sent, so a failed request can be retried as it was. */
+  lastRequest: { command: string; simulateFailure: SimulateMode; contextWorkflowId?: string | null } | null
+  /** Run-level checks from the verifying phase. */
+  checks: RunCheck[] | null
   applied: AppAction[]
   autoApply: boolean
   dispatcher: ((action: AppAction) => void) | null
@@ -55,7 +62,8 @@ interface RunState {
   setDispatcher: (dispatcher: ((action: AppAction) => void) | null) => void
   setAutoApply: (value: boolean) => void
   setDockOpen: (value: boolean) => void
-  start: (command: string, options: { simulateFailure: boolean; contextWorkflowId?: string | null }) => Promise<void>
+  start: (command: string, options: { simulateFailure: SimulateMode | boolean; contextWorkflowId?: string | null }) => Promise<void>
+  answer: (answer: { value?: string; text?: string }) => Promise<void>
   load: (id: string) => Promise<void>
   run: (id: string) => Promise<void>
   decide: (decision: "approved" | "rejected") => Promise<void>
@@ -68,7 +76,11 @@ interface RunState {
 
 let controller: AbortController | null = null
 
+/** How long the browser waits for interpretation and planning before showing a retry. */
+const INTERPRET_TIMEOUT_MS = 45_000
+
 function message(error: unknown): string {
+  if (error instanceof DOMException && (error.name === "TimeoutError" || error.name === "AbortError")) return `No answer from the server after ${INTERPRET_TIMEOUT_MS / 1000} seconds. Nothing was run.`
   return error instanceof ApiRequestError || error instanceof Error ? error.message : "Something went wrong."
 }
 
@@ -109,6 +121,8 @@ export const useRunStore = create<RunState>((set, get) => ({
   confirmation: null,
   message: null,
   error: null,
+  lastRequest: null,
+  checks: null,
   applied: [],
   autoApply: true,
   dispatcher: null,
@@ -122,7 +136,7 @@ export const useRunStore = create<RunState>((set, get) => ({
   reset: () => {
     controller?.abort()
     controller = null
-    set({ phase: "idle", workflow: null, status: null, live: {}, feed: [], confirmation: null, message: null, error: null, applied: [], busy: false })
+    set({ phase: "idle", workflow: null, status: null, live: {}, feed: [], confirmation: null, message: null, error: null, applied: [], busy: false, checks: null })
   },
 
   applyAction: (action) => {
@@ -134,19 +148,35 @@ export const useRunStore = create<RunState>((set, get) => ({
 
   async start(command, options) {
     get().reset()
-    set({ phase: "interpreting", dockOpen: true })
+    const simulateFailure: SimulateMode = options.simulateFailure === true ? "transient" : options.simulateFailure
+    set({ phase: "interpreting", dockOpen: true, lastRequest: { command, simulateFailure, contextWorkflowId: options.contextWorkflowId } })
     try {
       const response = await postJson<{ workflow: WorkflowView; message: string | null }>("/api/workflows", {
         command,
-        simulateFailure: options.simulateFailure,
+        simulateFailure,
         ...(options.contextWorkflowId ? { contextWorkflowId: options.contextWorkflowId } : {}),
-      })
+      }, { signal: AbortSignal.timeout(INTERPRET_TIMEOUT_MS) })
       set({ workflow: response.workflow, status: response.workflow.status, message: response.message, phase: "settled" })
       // Put the run in the address, so a refresh reopens it from the stored history.
       if (window.location.pathname === "/studio") window.history.replaceState(null, "", `/studio?run=${response.workflow.id}`)
       if (response.workflow.status === "planned") await get().run(response.workflow.id)
     } catch (error) {
       set({ phase: "idle", error: message(error) })
+    }
+  },
+
+  async answer(answer) {
+    const { workflow } = get()
+    if (!workflow) return
+    set({ busy: true, error: null, phase: "interpreting" })
+    try {
+      const response = await postJson<{ workflow: WorkflowView; message: string | null }>(`/api/workflows/${workflow.id}/clarify`, answer)
+      set({ workflow: response.workflow, status: response.workflow.status, message: response.message, phase: "settled", live: {}, feed: [], checks: null })
+      if (response.workflow.status === "planned") await get().run(response.workflow.id)
+    } catch (error) {
+      set({ phase: "settled", error: message(error) })
+    } finally {
+      set({ busy: false })
     }
   },
 
@@ -160,6 +190,7 @@ export const useRunStore = create<RunState>((set, get) => ({
         status: workflow.status,
         phase: get().phase === "streaming" ? "streaming" : "settled",
         message: workflow.status === "denied" || workflow.status === "needs_clarification" ? (workflow.error?.message ?? null) : get().message,
+        checks: workflow.result?.checks ?? get().checks,
         confirmation:
           pending && step && workflow.status === "awaiting_approval"
             ? { confirmationId: pending.id, stepKey: step.stepKey, riskLevel: pending.riskLevel, summary: pending.summary, details: (pending.details as { preview?: unknown } | null)?.preview ?? null, expiresAt: pending.expiresAt }
@@ -203,6 +234,9 @@ export const useRunStore = create<RunState>((set, get) => ({
             break
           case "confirmation":
             set({ confirmation: { confirmationId: event.confirmationId, stepKey: event.stepKey, riskLevel: event.riskLevel, summary: event.summary, details: event.details, expiresAt: event.expiresAt }, dockOpen: true })
+            break
+          case "checks":
+            set({ checks: event.checks })
             break
           case "done":
             set({ status: event.status, message: event.summary })
@@ -295,7 +329,7 @@ export function stepState(workflow: WorkflowView | null, live: Record<string, Li
     maxAttempts: update?.maxAttempts ?? stored?.maxAttempts ?? 1,
     summary: update?.summary ?? stored?.output?._summary,
     error: update?.error ?? stored?.error ?? undefined,
-    verification: update?.verification ?? (stored?.verification ? { ok: stored.verification.ok, message: stored.verification.message } : null),
+    verification: update?.verification ?? stored?.verification ?? null,
     nextRetryMs: update?.nextRetryMs,
     durationMs: update?.durationMs ?? stored?.durationMs ?? null,
   }

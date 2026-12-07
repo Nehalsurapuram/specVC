@@ -1,7 +1,7 @@
 "use client"
 
 import { useQuery } from "@tanstack/react-query"
-import { ArrowUpIcon, CheckIcon, CornerDownRightIcon, HistoryIcon, Loader2Icon, PlayIcon, RotateCcwIcon, RotateCwIcon, ShieldAlertIcon, ShieldCheckIcon, SquareIcon, XIcon } from "lucide-react"
+import { ArrowUpIcon, CheckIcon, CornerDownRightIcon, GaugeIcon, HistoryIcon, MessageCircleQuestionIcon, Loader2Icon, PlayIcon, RotateCcwIcon, RotateCwIcon, ShieldAlertIcon, ShieldCheckIcon, SquareIcon, XIcon } from "lucide-react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
@@ -9,7 +9,9 @@ import { useEffect, useRef, useState } from "react"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Progress } from "@/components/ui/progress"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
@@ -20,10 +22,12 @@ import { StatusBadge } from "@/kit/ui-patterns/status-badge"
 import { getJson } from "@/lib/client/fetch"
 import type { ListResult } from "@/lib/queries/common"
 import { cn } from "@/lib/utils"
+import { efficiencyFor } from "@/lib/metrics/manual-cost"
 import { recoveryOptions } from "@/lib/workflow/errors"
+import type { RunCheck, StepVerification } from "@/lib/workflow/events"
 
 import { consumeAutorun } from "./autorun"
-import { stepState, useRunStore } from "./run-store"
+import { stepState, useRunStore, type SimulateMode } from "./run-store"
 import { RISK_TONE, STEP_STATUS, SUGGESTED_OBJECTIVES, WORKFLOW_STATUS } from "./status"
 import { StepOutput } from "./step-results"
 import type { WorkflowView } from "./types"
@@ -34,7 +38,7 @@ type RecentRun = { id: string; command: string; status: keyof typeof WORKFLOW_ST
 function Composer() {
   const params = useSearchParams()
   const [command, setCommand] = useState(() => params.get("prompt") ?? "")
-  const [simulate, setSimulate] = useState(false)
+  const [simulate, setSimulate] = useState<SimulateMode>(() => simulateFromParam(params.get("simulateFailure")))
   const start = useRunStore((state) => state.start)
   const phase = useRunStore((state) => state.phase)
   const autoApply = useRunStore((state) => state.autoApply)
@@ -142,16 +146,27 @@ function Composer() {
             </Label>
           </div>
           <div className="flex items-center gap-2">
-            <Switch id="simulate-failure" checked={simulate} onCheckedChange={setSimulate} />
             <Label htmlFor="simulate-failure" className="font-normal">
-              Demo: inject one transient failure
+              Demo failure
             </Label>
+            <NativeSelect id="simulate-failure" size="sm" value={simulate || "off"} onChange={(event) => setSimulate(event.target.value === "off" ? false : (event.target.value as SimulateMode))}>
+              <NativeSelectOption value="off">Off</NativeSelectOption>
+              <NativeSelectOption value="transient">One transient failure (retried)</NativeSelectOption>
+              <NativeSelectOption value="verification">Verification fails (rolled back)</NativeSelectOption>
+            </NativeSelect>
           </div>
           <span className="text-xs text-muted-foreground">{command.length}/500 · Enter to run, Shift+Enter for a new line</span>
         </div>
       </CardContent>
     </Card>
   )
+}
+
+/** ?simulateFailure=1 (or "verification") turns on the forced postcondition failure; "transient" the retried one. */
+function simulateFromParam(value: string | null): SimulateMode {
+  if (value === "1" || value === "verification") return "verification"
+  if (value === "transient") return "transient"
+  return false
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
@@ -247,6 +262,11 @@ function Interpretation({ workflow }: { workflow: WorkflowView }) {
                 <PlanShape plan={workflow.plan} />
               </li>
             )}
+            {workflow.plan.steps.length > 0 && (
+              <li>
+                <EfficiencyBadge steps={workflow.plan.steps} />
+              </li>
+            )}
             {workflow.plan.optimizations.map((note) => (
               <li key={note}>{note}</li>
             ))}
@@ -279,6 +299,111 @@ function PlanShape({ plan }: { plan: WorkflowView["plan"] }) {
       )}
       {plan.depth < plan.steps.length && <> Steps in the same stage run in parallel.</>}
     </>
+  )
+}
+
+/** "Manual: 9 clicks across 3 pages → WebIntentOS: 1 intent, 3 steps", from a static per-tool estimate (lib/metrics/manual-cost.ts). */
+function EfficiencyBadge({ steps }: { steps: { tool: string; input: Record<string, unknown> }[] }) {
+  const efficiency = efficiencyFor(steps)
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1.5" title="Estimated by walking the shortest manual path on the existing screens; not measured from users.">
+      <StatusBadge tone="info" dot={false}>
+        <GaugeIcon className="size-3" aria-hidden />
+        {efficiency.label}
+      </StatusBadge>
+      <span>(estimate)</span>
+    </span>
+  )
+}
+
+/** Expected and found values of a check, with ✓ or a red ✗. */
+function CheckLine({ expected, found, ok, note }: { expected: string; found: string; ok: boolean; note?: string }) {
+  return (
+    <p className={cn("flex flex-wrap items-center gap-1 text-xs", ok ? "text-success" : "font-medium text-destructive")}>
+      {ok ? <ShieldCheckIcon className="size-3" aria-hidden /> : <ShieldAlertIcon className="size-3" aria-hidden />}
+      <span>
+        Expected: {expected} · Found: {found} {ok ? "✓" : "✗"}
+      </span>
+      <span className="sr-only">{ok ? "verified" : "verification failed"}</span>
+      {note && <span className="text-muted-foreground">({note})</span>}
+    </p>
+  )
+}
+
+function StepVerificationLine({ verification }: { verification: StepVerification }) {
+  if (verification.field) {
+    return <CheckLine expected={`${verification.field} = ${String(verification.expected)}`} found={`${verification.field} = ${String(verification.actual)}`} ok={verification.ok} note={verification.rechecked ? "re-read twice" : undefined} />
+  }
+  return (
+    <p className={cn("flex items-center gap-1 text-xs", verification.ok ? "text-success" : "font-medium text-destructive")}>
+      {verification.ok ? <ShieldCheckIcon className="size-3" aria-hidden /> : <ShieldAlertIcon className="size-3" aria-hidden />}
+      {verification.ok ? "Verified" : "Not verified"}: {verification.message} {verification.ok ? "✓" : "✗"}
+    </p>
+  )
+}
+
+/** The verifying phase: result counts, filters applied against the intent, and every postcondition. */
+function RunChecks({ checks }: { checks: RunCheck[] }) {
+  if (!checks.length) return null
+  const failed = checks.filter((check) => !check.ok).length
+  return (
+    <div className="flex flex-col gap-1.5 rounded-lg border p-3">
+      <p className="text-sm font-medium">Verification {failed ? <span className="text-destructive">· {failed} failed</span> : <span className="text-success">· all passed</span>}</p>
+      <ul className="flex flex-col gap-1">
+        {checks.map((check) => (
+          <li key={check.label} className="flex flex-col gap-0.5">
+            <span className="text-xs text-muted-foreground">{check.label}</span>
+            <CheckLine expected={check.expected} found={check.actual} ok={check.ok} />
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+/** The server's question: one-click options and a free-text answer, merged into the same workflow and re-planned. */
+function ClarificationCard({ workflow }: { workflow: WorkflowView }) {
+  const answer = useRunStore((state) => state.answer)
+  const busy = useRunStore((state) => state.busy)
+  const phase = useRunStore((state) => state.phase)
+  const [text, setText] = useState("")
+  const clarification = workflow.intent.clarification
+  if (!clarification) return null
+  const disabled = busy || phase === "interpreting" || phase === "streaming"
+  const unsupported = clarification.field === "objective"
+  return (
+    <Alert className="border-warning bg-warning/5" role="region" aria-labelledby="clarify-title">
+      <MessageCircleQuestionIcon className="text-warning" />
+      <AlertTitle id="clarify-title">{unsupported ? "Not supported, so nothing was run" : "One question before planning"}</AlertTitle>
+      <AlertDescription className="flex flex-col gap-3">
+        <p className="text-foreground">{clarification.question}</p>
+        {clarification.options.length > 0 && (
+          <div className="flex flex-wrap gap-2" aria-label="Answers">
+            {clarification.options.map((option) => (
+              <Button key={option.value} variant="outline" size="sm" className="h-auto py-1.5 text-start whitespace-normal" disabled={disabled} onClick={() => void answer({ value: option.value })}>
+                {option.label}
+              </Button>
+            ))}
+          </div>
+        )}
+        <form
+          className="flex flex-wrap items-center gap-2"
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (text.trim()) void answer({ text: text.trim() })
+          }}
+        >
+          <Label htmlFor="clarify-answer" className="sr-only">
+            Your answer
+          </Label>
+          <Input id="clarify-answer" value={text} maxLength={300} onChange={(event) => setText(event.target.value)} placeholder={unsupported ? "Or describe it differently" : "Or type your answer"} className="max-w-md flex-1" disabled={disabled} />
+          <Button type="submit" size="sm" disabled={disabled || !text.trim()}>
+            Answer
+          </Button>
+        </form>
+        <p className="text-xs">Your answer is added to this request and it is planned again; nothing runs until then.</p>
+      </AlertDescription>
+    </Alert>
   )
 }
 
@@ -336,6 +461,7 @@ function RunCard({ workflow }: { workflow: WorkflowView }) {
   const busy = useRunStore((state) => state.busy)
   const cancel = useRunStore((state) => state.cancel)
   const run = useRunStore((state) => state.run)
+  const checks = useRunStore((state) => state.checks) ?? workflow.result?.checks ?? null
   const steps = workflow.plan.steps
   const done = steps.filter((step) => ["completed", "skipped"].includes(stepState(workflow, live, step.id).status)).length
   const visual = WORKFLOW_STATUS[status]
@@ -366,7 +492,7 @@ function RunCard({ workflow }: { workflow: WorkflowView }) {
               Resume
             </Button>
           )}
-          {(status === "running" || status === "awaiting_approval" || status === "planned") && (
+          {(status === "running" || status === "verifying" || status === "awaiting_approval" || status === "planned") && (
             <Button size="sm" variant="outline" onClick={() => void cancel()} disabled={busy || workflow.cancelRequested}>
               <SquareIcon data-icon="inline-start" />
               Cancel
@@ -409,17 +535,14 @@ function RunCard({ workflow }: { workflow: WorkflowView }) {
                 )}
                 {state.status === "failed" && state.error && <p className="text-xs text-destructive">{state.error.message}</p>}
                 {state.summary && state.status !== "failed" && <p className="text-sm">{state.summary}</p>}
-                {state.verification && (
-                  <p className="flex items-center gap-1 text-xs text-success">
-                    <ShieldCheckIcon className="size-3" aria-hidden />
-                    Verified: {state.verification.message}
-                  </p>
-                )}
+                {state.status === "verifying" && !state.verification && <p className="text-xs text-muted-foreground">Re-reading the record to confirm the change…</p>}
+                {state.verification && <StepVerificationLine verification={state.verification} />}
                 {stored?.status === "completed" && stored.output && <StepOutput step={stored} />}
               </li>
             )
           })}
         </ol>
+        {checks && <RunChecks checks={checks} />}
       </CardContent>
     </Card>
   )
@@ -438,10 +561,26 @@ function Outcome({ workflow }: { workflow: WorkflowView }) {
   const hasWrites = workflow.steps.some((step) => step.status === "completed" && ["createRestockTask", "updateOrderStatus", "updateTicketStatus", "generateReport"].includes(step.tool))
   const rolledBack = workflow.steps.some((step) => step.status === "rolled_back")
 
+  if (status === "needs_clarification" && workflow.intent.injection) {
+    return (
+      <Alert variant="destructive">
+        <ShieldAlertIcon />
+        <AlertTitle>Refused: possible prompt injection</AlertTitle>
+        <AlertDescription className="flex flex-col gap-2">
+          <p>{workflow.error?.message ?? message}</p>
+          <p className="text-xs">Reason: the request {workflow.intent.injection.join(" and ")}. It was screened before any model or tool saw it.</p>
+          <Button variant="outline" size="sm" className="self-start" render={<Link href={`/audit?workflow=${workflow.id}`} />} nativeButton={false}>
+            View audit record
+          </Button>
+        </AlertDescription>
+      </Alert>
+    )
+  }
   if (status === "needs_clarification") {
+    if (workflow.intent.clarification) return <ClarificationCard workflow={workflow} />
     return (
       <Alert>
-        <AlertTitle>{workflow.intent.injection ? "Request not run" : "Need a little more detail"}</AlertTitle>
+        <AlertTitle>Need a little more detail</AlertTitle>
         <AlertDescription>{workflow.error?.message ?? message}</AlertDescription>
       </Alert>
     )
@@ -452,11 +591,46 @@ function Outcome({ workflow }: { workflow: WorkflowView }) {
         <ShieldAlertIcon />
         <AlertTitle>Permission denied</AlertTitle>
         <AlertDescription className="flex flex-col gap-2">
-          <p>{workflow.error?.message}</p>
+          <p className="font-medium">{workflow.error?.message}</p>
           <p className="text-xs">The server checked every planned step against your role before anything ran. This attempt is recorded in the audit trail.</p>
           <Button variant="outline" size="sm" className="self-start" render={<Link href={`/audit?workflow=${workflow.id}`} />} nativeButton={false}>
             View audit record
           </Button>
+        </AlertDescription>
+      </Alert>
+    )
+  }
+  if (status === "failed" && workflow.error?.kind === "interpretation_failed") {
+    return (
+      <Alert variant="destructive">
+        <AlertTitle>The request could not be interpreted</AlertTitle>
+        <AlertDescription className="flex flex-col gap-3">
+          <p>{workflow.error.message}</p>
+          <p className="text-xs">This attempt is recorded as failed in the audit log.</p>
+          <Button size="sm" className="self-start" onClick={() => void start(workflow.command, { simulateFailure: false })} disabled={busy}>
+            <RotateCwIcon data-icon="inline-start" />
+            Retry
+          </Button>
+        </AlertDescription>
+      </Alert>
+    )
+  }
+  if (status === "rolled_back" && workflow.error?.kind === "verification_failed") {
+    return (
+      <Alert variant="destructive">
+        <RotateCcwIcon />
+        <AlertTitle>Rolled back: the change could not be confirmed</AlertTitle>
+        <AlertDescription className="flex flex-col gap-3">
+          <p>{workflow.result?.summary ?? workflow.error.message}</p>
+          <p className="text-xs">The expected and found values, the rollback and its outcome are in the audit log.</p>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" render={<Link href={`/audit?workflow=${workflow.id}`} />} nativeButton={false}>
+              View audit record
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => void start(workflow.command, { simulateFailure: false })} disabled={busy}>
+              Run again
+            </Button>
+          </div>
         </AlertDescription>
       </Alert>
     )
@@ -604,6 +778,8 @@ export function IntentStudio() {
   const phase = useRunStore((state) => state.phase)
   const error = useRunStore((state) => state.error)
   const load = useRunStore((state) => state.load)
+  const start = useRunStore((state) => state.start)
+  const lastRequest = useRunStore((state) => state.lastRequest)
   const runId = params.get("run")
 
   useEffect(() => {
@@ -627,7 +803,15 @@ export function IntentStudio() {
           {error && (
             <Alert variant="destructive">
               <AlertTitle>Something went wrong</AlertTitle>
-              <AlertDescription>{error}</AlertDescription>
+              <AlertDescription className="flex flex-col gap-3">
+                <p>{error}</p>
+                {lastRequest && phase !== "streaming" && (
+                  <Button size="sm" className="self-start" onClick={() => void start(lastRequest.command, { simulateFailure: lastRequest.simulateFailure, contextWorkflowId: lastRequest.contextWorkflowId })}>
+                    <RotateCwIcon data-icon="inline-start" />
+                    Retry
+                  </Button>
+                )}
+              </AlertDescription>
             </Alert>
           )}
           {workflow && (

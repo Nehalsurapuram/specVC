@@ -283,6 +283,8 @@ export const workflows = pgTable(
     interpreter: text("interpreter").notNull(),
     /** Demonstration mode: the engine injects one transient failure so recovery can be observed. */
     simulateFailure: boolean("simulate_failure").notNull().default(false),
+    /** Demonstration mode: another process undoes the first write before it is re-read, so its postcondition fails and the run rolls back. */
+    simulateVerificationFailure: boolean("simulate_verification_failure").notNull().default(false),
     cancelRequested: boolean("cancel_requested").notNull().default(false),
     /** Typed application actions emitted by the run (navigation, filters, selection). */
     actions: jsonb("actions").notNull().default(sql`'[]'::jsonb`),

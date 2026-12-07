@@ -30,7 +30,7 @@ type Confirmation = ConfirmationView & { requestedBy?: string; decidedBy?: strin
 type Run = Omit<WorkflowView, "confirmations"> & { confirmations: Confirmation[] }
 
 const NO_LIVE = {}
-const ACTIVE = new Set(["running", "awaiting_approval", "planned"])
+const ACTIVE = new Set(["running", "verifying", "awaiting_approval", "planned"])
 
 function useRun(id: string | null) {
   const adapter = useAdapter<Resources>()

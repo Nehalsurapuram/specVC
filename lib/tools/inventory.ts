@@ -26,6 +26,7 @@ const StockItem = z.object({
 
 export const checkInventory = defineTool({
   name: "checkInventory",
+  example: "Show products with low inventory.",
   title: "Check inventory",
   description: "Reads stock levels. With lowStockOnly it returns products at or below their reorder point (or out of stock), most urgent first.",
   module: "inventory",
@@ -62,6 +63,7 @@ export const checkInventory = defineTool({
 
 export const compareProducts = defineTool({
   name: "compareProducts",
+  example: "Compare the three highest-selling products.",
   title: "Compare products",
   description: "Compares products by units sold, revenue, margin and stock over a date range. With no product ids it compares the top sellers by revenue.",
   module: "products",
@@ -104,6 +106,7 @@ export const compareProducts = defineTool({
 
 export const createRestockTask = defineTool({
   name: "createRestockTask",
+  example: "Identify products with low inventory and create restocking tasks.",
   title: "Create restocking tasks",
   description: "Creates one restock task per product (reorder quantity by default). Skips products that already have an open restock task. Needs confirmation because it commits purchasing work.",
   module: "tasks",
@@ -197,13 +200,15 @@ export const createRestockTask = defineTool({
       },
     }
   },
-  async verify(_input, output, ctx) {
-    if (output.taskIds.length === 0) return { ok: true, expected: 0, actual: 0, message: "No new tasks were needed." }
-    const rows = await ctx.db.select({ id: t.tasks.id, status: t.tasks.status }).from(t.tasks).where(inArray(t.tasks.id, output.taskIds))
-    const open = rows.filter((row) => row.status === "open").length
-    const ok = open === output.taskIds.length
-    return { ok, expected: output.taskIds.length, actual: open, message: ok ? `Re-read ${plural(open, "task")}: all open.` : `Expected ${output.taskIds.length} open tasks, found ${open}.` }
-  },
+  postcondition: (_input, output) =>
+    output.taskIds.length === 0
+      ? null
+      : {
+          read: { tool: "readRecords", input: { resource: "tasks", ids: output.taskIds } },
+          field: "open restock tasks",
+          expected: String(output.taskIds.length),
+          actual: (read) => String((read as { records: { status: string }[] }).records.filter((record) => record.status === "open").length),
+        },
   async compensate(_input, output, ctx) {
     if (output.taskIds.length === 0) return { summary: "No tasks to cancel." }
     await ctx.db.update(t.tasks).set({ status: "cancelled", updatedAt: ctx.now }).where(and(inArray(t.tasks.id, output.taskIds), eq(t.tasks.status, "open")))

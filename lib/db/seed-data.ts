@@ -443,5 +443,64 @@ export function generateSeedData(now: Date, seed = 20261206): SeedData {
     },
   ]
 
+  addNamesakes(now, { customers, products, orders, orderItems, transactions })
+
   return { customers, products, inventory, orders, orderItems, transactions, tickets, tasks }
+}
+
+/**
+ * Two customers who share a first name, each with one open order, so that
+ * "Cancel Ravi's order" is ambiguous and the Studio has to ask which one.
+ * Added after everything random, with fixed values, so the rest of the data
+ * set is unchanged. Any other customer called Ravi is renamed, so exactly two match.
+ */
+export const NAMESAKES = [
+  { id: "cus_ravi01", name: "Ravi Patel", email: "ravi.patel@harborlogistics.example", company: "Harbor Logistics Ltd", country: "India", city: "Bengaluru", productIndex: 2, quantity: 3, hoursAgo: 20 },
+  { id: "cus_ravi02", name: "Ravi Mensah", email: "ravi.mensah@cedardental.example", company: "Cedar Dental GmbH", country: "Germany", city: "Hamburg", productIndex: 6, quantity: 2, hoursAgo: 9 },
+] as const
+
+function addNamesakes(now: Date, data: Pick<SeedData, "customers" | "products" | "orders" | "orderItems" | "transactions">) {
+  for (const customer of data.customers) {
+    if (!customer.name.startsWith("Ravi ")) continue
+    customer.name = customer.name.replace(/^Ravi /, "Rohan ")
+    customer.email = customer.email.replace(/^ravi\./, "rohan.")
+  }
+  NAMESAKES.forEach((namesake, index) => {
+    const created = new Date(now.getTime() - 400 * DAY)
+    data.customers.push({ id: namesake.id, name: namesake.name, email: namesake.email, company: namesake.company, segment: "mid_market", status: "active", country: namesake.country, city: namesake.city, createdAt: created, updatedAt: created })
+    const product = data.products[namesake.productIndex]!
+    const placed = new Date(now.getTime() - namesake.hoursAgo * 3_600_000)
+    const orderId = `ord_ravi${pad(index + 1, 2)}`
+    const totalCents = product.priceCents * namesake.quantity
+    data.orders.push({
+      id: orderId,
+      number: `SO-${10000 + data.orders.length + 1}`,
+      customerId: namesake.id,
+      status: "pending",
+      channel: "web",
+      totalCents,
+      currency: "USD",
+      itemCount: namesake.quantity,
+      failureReason: null,
+      shippingCountry: namesake.country,
+      createdAt: placed,
+      updatedAt: placed,
+    })
+    data.orderItems.push({ id: `itm_ravi${pad(index + 1, 2)}`, orderId, productId: product.id, quantity: namesake.quantity, unitPriceCents: product.priceCents })
+    data.transactions.push({
+      id: `txn_ravi${pad(index + 1, 2)}`,
+      reference: `TXN-RAVI-${index + 1}`,
+      type: "payment",
+      currency: "USD",
+      orderId,
+      customerId: namesake.id,
+      status: "pending",
+      method: "bank_transfer",
+      amountCents: totalCents,
+      processor: PROCESSOR.bank_transfer!,
+      failureCode: null,
+      failureReason: null,
+      createdAt: new Date(placed.getTime() + 120_000),
+    })
+  })
 }

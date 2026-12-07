@@ -1,7 +1,8 @@
 import type { AppAction } from "@/lib/app-actions/schema"
 import type { StepStatus, WorkflowStatus } from "@/lib/db/schema"
-import type { Intent } from "@/lib/intent/schema"
+import type { Clarification, Intent } from "@/lib/intent/schema"
 import type { SerializedError } from "@/lib/workflow/errors"
+import type { RunCheck, StepVerification } from "@/lib/workflow/events"
 import type { Plan } from "@/lib/workflow/types"
 
 /** JSON shapes of GET /api/workflows/:id, as the browser receives them. */
@@ -23,7 +24,7 @@ export interface StepView {
   attempts: number
   maxAttempts: number
   output: (Record<string, unknown> & { _summary?: string }) | null
-  verification: { ok: boolean; message: string; expected?: unknown; actual?: unknown } | null
+  verification: StepVerification | null
   error: (SerializedError & { stepKey?: string }) | null
   startedAt: string | null
   completedAt: string | null
@@ -62,13 +63,22 @@ export interface WorkflowView {
   objective: string
   status: WorkflowStatus
   riskLevel: "low" | "medium" | "high"
-  intent: Intent & { injection?: string[] | null; fallbackReason?: string | null; planIssues?: string[]; discardedProposal?: string[] | null; followUp?: { fromWorkflowId: string; resolvedCommand: string; note: string } | null }
+  intent: Intent & {
+    injection?: string[] | null
+    fallbackReason?: string | null
+    planIssues?: string[]
+    discardedProposal?: string[] | null
+    followUp?: { fromWorkflowId: string; resolvedCommand: string; note: string } | null
+    clarification?: Clarification | null
+    answers?: { question: string; field: string; answer: string }[]
+  }
   plan: Plan
   interpreter: string
   simulateFailure: boolean
+  simulateVerificationFailure: boolean
   cancelRequested: boolean
   actions: AppAction[]
-  result: { summary?: string } | null
+  result: { summary?: string; checks?: RunCheck[] } | null
   error: (SerializedError & { stepKey?: string; rolledBack?: string[] }) | null
   startedAt: string | null
   completedAt: string | null

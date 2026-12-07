@@ -18,7 +18,7 @@ export type WorkflowEvent =
       maxAttempts: number
       summary?: string
       error?: SerializedError
-      verification?: { ok: boolean; message: string } | null
+      verification?: StepVerification | null
       durationMs?: number | null
       nextRetryMs?: number
     }
@@ -34,7 +34,27 @@ export type WorkflowEvent =
       details: unknown
       expiresAt: string
     }
+  | { type: "checks"; workflowId: string; checks: RunCheck[] }
   | { type: "done"; workflowId: string; status: WorkflowStatus; summary: string }
+
+/** A postcondition or result check, as shown under a step: "Expected: status = cancelled · Found: status = cancelled". */
+export interface StepVerification {
+  ok: boolean
+  message: string
+  field?: string
+  expected?: unknown
+  actual?: unknown
+  /** True when the first re-read disagreed and the engine read once more before deciding. */
+  rechecked?: boolean
+}
+
+/** Checks of a read-only run against the intent: result count and the filters actually applied. */
+export interface RunCheck {
+  label: string
+  expected: string
+  actual: string
+  ok: boolean
+}
 
 export type WorkflowEventType = WorkflowEvent["type"]
 

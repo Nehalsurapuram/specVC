@@ -18,6 +18,7 @@ import { getJson } from "@/lib/client/fetch"
 import type { SearchHit } from "@/lib/queries/search"
 
 import { AppShell } from "./app-shell"
+import { BackToRun } from "./back-to-run"
 import { RunDock } from "./run-dock"
 
 const SEARCH_ICONS: Record<SearchHit["kind"], LucideIcon> = {
@@ -47,6 +48,7 @@ function Frame({ config, children }: { config: ShellConfig; children: React.Reac
   const badges = useBadges() ?? {}
   return (
     <AppShell config={config} badges={badges} aside={<RunDock />}>
+      <BackToRun />
       {children}
     </AppShell>
   )

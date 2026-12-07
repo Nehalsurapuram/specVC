@@ -46,9 +46,9 @@ describe("roles", () => {
 })
 
 describe("tool registry", () => {
-  it("every write tool verifies, and sensitive writes need confirmation", () => {
+  it("every write tool declares a postcondition read back through a read tool, and sensitive writes need confirmation", () => {
     for (const tool of listTools().filter((entry) => entry.kind === "write")) {
-      expect(tool.verify, tool.name).toBeDefined()
+      expect(tool.postcondition, tool.name).toBeDefined()
       expect(tool.compensate, tool.name).toBeDefined()
     }
     const update = listTools().find((tool) => tool.name === "updateOrderStatus")!

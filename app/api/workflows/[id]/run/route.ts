@@ -15,12 +15,14 @@ export const dynamic = "force-dynamic"
 export const POST = handler<{ id: string }>("workflows:execute", async ({ request, actor, db, params }) => {
   // Refuse before opening the stream, so the HTTP status says so (the engine checks again when it claims the run).
   const [workflow] = await db
-    .select({ status: t.workflows.status })
+    .select({ status: t.workflows.status, error: t.workflows.error })
     .from(t.workflows)
     .where(and(eq(t.workflows.id, params.id), eq(t.workflows.userId, actor.id)))
     .limit(1)
   if (!workflow) throw new ApiError(404, "not_found", "Workflow not found.")
-  if (workflow.status !== "planned" && workflow.status !== "running") throw new ApiError(409, "conflict", `A ${workflow.status.replaceAll("_", " ")} workflow cannot be run.`)
+  // A denied plan stays denied: the permission check already ran on the server and is enforced here too.
+  if (workflow.status === "denied") throw new ApiError(403, "forbidden", (workflow.error as { message?: string } | null)?.message ?? "Denied: your role cannot run this workflow.")
+  if (workflow.status !== "planned" && workflow.status !== "running" && workflow.status !== "verifying") throw new ApiError(409, "conflict", `A ${workflow.status.replaceAll("_", " ")} workflow cannot be run.`)
 
   const encoder = new TextEncoder()
   const controller = new AbortController()

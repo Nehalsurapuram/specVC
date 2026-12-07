@@ -45,7 +45,7 @@ describe("approval gate", () => {
   it("asks for approval when a referenced input turns a step destructive", async () => {
     const [order] = await handle.db.select().from(t.orders).where(eq(t.orders.status, "pending")).limit(1)
     // A model plan in which the new status comes from an earlier step, so it is unknown at plan time.
-    const intent = { ...interpretWithRules("x"), objective: "Move the order", module: "orders" as const, operation: "update" as const, filters: EMPTY_FILTERS, entities: [{ type: "order" as const, reference: order.number }], targetStatus: null, needsClarification: false, clarificationQuestion: null }
+    const intent = { ...interpretWithRules("x"), objective: "Move the order", module: "orders" as const, operation: "update" as const, filters: EMPTY_FILTERS, entities: [{ type: "order" as const, reference: order.number }], targetStatus: null, needsClarification: false, clarificationQuestion: null, confidence: 0.9 }
     const interpreted: InterpretResult = {
       command: `Move order ${order.number} along`,
       intent,

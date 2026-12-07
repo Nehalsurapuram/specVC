@@ -35,7 +35,7 @@ function StepNodeView({ data }: NodeProps<StepNode>) {
     <div
       className={cn(
         "flex w-[248px] flex-col gap-1.5 rounded-lg border bg-card p-3 text-card-foreground shadow-xs transition-colors",
-        state.status === "running" && "border-info ring-2 ring-info/20",
+        (state.status === "running" || state.status === "verifying") && "border-info ring-2 ring-info/20",
         state.status === "retrying" && "border-warning ring-2 ring-warning/20",
         state.status === "awaiting_approval" && "border-warning",
         state.status === "failed" && "border-destructive",
@@ -120,7 +120,7 @@ export function WorkflowGraph({ workflow, live, className }: { workflow: Workflo
           id: `${dependency}-${step.id}`,
           source: dependency,
           target: step.id,
-          animated: target === "running" || target === "validating" || target === "retrying",
+          animated: target === "running" || target === "verifying" || target === "validating" || target === "retrying",
           style: { stroke: "var(--muted-foreground)", strokeWidth: 1.5, opacity: target === "skipped" || target === "cancelled" ? 0.35 : 0.8 },
         }
       })

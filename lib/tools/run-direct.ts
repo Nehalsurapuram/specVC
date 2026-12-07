@@ -5,6 +5,7 @@ import { missingPermissions } from "@/lib/auth/actor"
 import type { Database } from "@/lib/db/client"
 import { classifyError, WorkflowError } from "@/lib/workflow/errors"
 
+import { checkPostcondition } from "./postcondition"
 import { getTool } from "./registry"
 import { needsConfirmation, requiredPermissions, type Actor, type AnyTool, type ToolEffects } from "./types"
 
@@ -54,7 +55,7 @@ export async function runToolDirect(db: Database, actor: Actor, name: string, ra
       if (!check.ok) throw new WorkflowError(check.kind ?? "precondition_failed", check.reason ?? "A precondition failed.")
     }
     const { output, effects } = await tool.execute(input, ctx)
-    const verification = tool.verify ? await tool.verify(input, output, ctx) : null
+    const verification = tool.kind === "write" ? await checkPostcondition(tool, input, output, ctx) : tool.verify ? await tool.verify(input, output, ctx) : null
     await writeAudit(db, {
       ...base,
       action: tool.kind === "write" ? "record.updated" : "tool.executed",
@@ -65,7 +66,12 @@ export async function runToolDirect(db: Database, actor: Actor, name: string, ra
       newState: effects.newState,
       durationMs: Date.now() - started,
     })
-    if (verification && !verification.ok) throw new WorkflowError("verification_failed", verification.message)
+    if (verification && !verification.ok) {
+      // The re-read did not find what the write promised: undo it rather than leave a half-applied change.
+      const undone = tool.compensate ? await tool.compensate(input, output, ctx) : null
+      if (undone) await writeAudit(db, { ...base, action: "record.rolled_back", status: "success", permissionDecision: "allowed", params: { reason: verification.message }, newState: undone.restored ?? null })
+      throw new WorkflowError("verification_failed", `${verification.message}. The change was undone${undone ? `: ${undone.summary}` : "."}`, { expected: verification.expected, actual: verification.actual })
+    }
     return { output, effects, verification: verification ? { ok: verification.ok, message: verification.message } : null }
   } catch (error) {
     const failure = classifyError(error)

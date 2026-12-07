@@ -10,11 +10,15 @@ import type { Database } from "@/lib/db/client"
 import * as t from "@/lib/db/schema"
 import type { StepStatus, WorkflowStatus } from "@/lib/db/schema"
 import { newId } from "@/lib/queries/common"
+import type { Intent } from "@/lib/intent/schema"
+import { readPostcondition } from "@/lib/tools/postcondition"
 import { getTool } from "@/lib/tools/registry"
-import { needsConfirmation, requiredPermissions, riskFor, type Actor, type AnyTool, type ToolContext } from "@/lib/tools/types"
+import { needsConfirmation, requiredPermissions, riskFor, type Actor, type AnyTool, type ToolContext, type VerificationResult } from "@/lib/tools/types"
 
+import { runChecks } from "./checks"
 import { backoffDelay, classifyError, WorkflowError, type SerializedError } from "./errors"
 import type { WorkflowEvent } from "./events"
+import { auditTransition } from "./transitions"
 import { resolveRefs } from "./types"
 
 /**
@@ -48,6 +52,8 @@ export interface EngineOptions {
 
 const CONFIRMATION_TTL_MS = 30 * 60_000
 const STALE_AFTER_MS = 2 * 60_000
+/** Pause before the single re-read when a postcondition disagrees (read-after-write lag). */
+const REREAD_DELAY_MS = 300
 
 function defaultSleep(ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -74,6 +80,8 @@ function serialize(error: unknown): SerializedError {
 
 class Run {
   private outputs = new Map<string, unknown>()
+  /** Writes that executed but were not confirmed by their postcondition: compensated if the run stops. */
+  private unverifiedWrites = new Set<string>()
   private actions: AppAction[] = []
   private readonly started = Date.now()
   private readonly sleep: NonNullable<EngineOptions["sleep"]>
@@ -120,12 +128,14 @@ class Run {
   }
 
   private async setWorkflow(status: WorkflowStatus, patch: Partial<typeof t.workflows.$inferInsert> = {}) {
+    const from = this.workflow.status as WorkflowStatus
     const [updated] = await this.db
       .update(t.workflows)
       .set({ status, updatedAt: this.now(), ...patch })
       .where(eq(t.workflows.id, this.workflow.id))
       .returning()
     this.workflow = updated
+    if (from !== status) await auditTransition(this.db, this.actor, this.workflow.id, from, status)
     this.emit({ type: "workflow", workflowId: this.workflow.id, status })
   }
 
@@ -144,6 +154,38 @@ class Run {
     if (!this.workflow.simulateFailure) return null
     const target = this.steps.find((step) => getTool(step.tool)?.kind !== "ui")
     return target?.stepKey ?? null
+  }
+
+  /** Demonstration mode for postconditions: the first write, whose change another process undoes before it is re-read. */
+  private get simulatedVerificationKey(): string | null {
+    if (!this.workflow.simulateVerificationFailure) return null
+    const target = this.steps.find((step) => getTool(step.tool)?.kind === "write")
+    return target?.stepKey ?? null
+  }
+
+  /**
+   * Re-reads the state a write promised through its registered read tool. A
+   * disagreement or a transient read error gets exactly one more read after a
+   * short pause (read-after-write lag); a second disagreement is final.
+   */
+  private async verifyWrite(tool: AnyTool, input: unknown, output: unknown, ctx: ToolContext): Promise<(VerificationResult & { rechecked: boolean }) | null> {
+    const postcondition = tool.postcondition?.(input, output) ?? null
+    if (!postcondition) return null
+    const attempt = async () => {
+      try {
+        return await readPostcondition(postcondition, ctx)
+      } catch (error) {
+        const classified = classifyError(error)
+        if (!classified.retryable) throw classified
+        return null
+      }
+    }
+    const first = await attempt()
+    if (first?.ok) return { ...first, rechecked: false }
+    await this.sleep(REREAD_DELAY_MS, this.signal)
+    const second = await attempt()
+    if (!second) throw new WorkflowError("verification_failed", `The change could not be re-read to confirm it (${postcondition.field}).`, { field: postcondition.field, expected: postcondition.expected, actual: "unreadable" })
+    return { ...second, rechecked: true }
   }
 
   // --- scheduling ------------------------------------------------------------
@@ -301,8 +343,34 @@ class Run {
         })
         const { output, effects } = await Promise.race([tool.execute(input, ctx(controller.signal)), timeout])
         clearTimeout(timer)
-        const verification = tool.verify ? await tool.verify(input, output, ctx(controller.signal)) : null
-        if (verification && !verification.ok) throw new WorkflowError("verification_failed", verification.message, { expected: verification.expected, actual: verification.actual })
+        let verification: (VerificationResult & { rechecked?: boolean }) | null
+        if (tool.kind === "write") {
+          // The write ran: keep its output so a failed check can compensate it.
+          this.unverifiedWrites.add(step.id)
+          await this.setStep(step, { status: "verifying", output: { ...output, _summary: effects.summary } }, { summary: effects.summary })
+          if (this.simulatedVerificationKey === step.stepKey && tool.compensate) {
+            const undone = await tool.compensate(input, output, ctx(controller.signal))
+            await this.log("warn", "step.simulated_interference", `Demonstration mode: another process changed the record before it was re-read (${undone.summary})`, step)
+          }
+          verification = await this.verifyWrite(tool, input, output, ctx(controller.signal))
+          if (verification) {
+            const outcome = verification.ok ? "pass" : "fail"
+            await this.audit(step, {
+              action: verification.ok ? "step.verified" : "step.verification_failed",
+              status: verification.ok ? "success" : "failure",
+              permissionDecision: "allowed",
+              params: { field: verification.field, expected: verification.expected, actual: verification.actual, outcome, rechecked: verification.rechecked, reader: tool.postcondition?.(input, output)?.read.tool },
+            })
+            await this.log(verification.ok ? "info" : "error", "step.verification", `${step.title}: ${verification.message} ${verification.ok ? "✓" : "✗"}`, step)
+          }
+        } else {
+          verification = tool.verify ? await tool.verify(input, output, ctx(controller.signal)) : null
+        }
+        if (verification && !verification.ok) {
+          const failed = { ok: false, message: verification.message, field: verification.field, expected: verification.expected, actual: verification.actual, rechecked: verification.rechecked }
+          await this.setStep(step, { verification: failed }, { verification: failed })
+          throw new WorkflowError("verification_failed", verification.message, { field: verification.field, expected: verification.expected, actual: verification.actual, wrote: tool.kind === "write" })
+        }
 
         const actions = (effects.actions ?? []).flatMap((action) => {
           const parsed = AppActionSchema.safeParse(action)
@@ -311,11 +379,12 @@ class Run {
         this.actions.push(...actions)
         this.outputs.set(step.stepKey, output)
         const durationMs = Date.now() - started
-        const verificationJson = verification ? { ok: true, message: verification.message, expected: verification.expected, actual: verification.actual } : null
+        const verificationJson = verification ? { ok: true, message: verification.message, field: verification.field, expected: verification.expected, actual: verification.actual, rechecked: verification.rechecked } : null
+        this.unverifiedWrites.delete(step.id)
         await this.setStep(
           step,
           { status: "completed", output: { ...output, _summary: effects.summary }, verification: verificationJson, error: null, completedAt: this.now(), durationMs },
-          { summary: effects.summary, verification: verificationJson ? { ok: true, message: verificationJson.message } : null }
+          { summary: effects.summary, verification: verificationJson }
         )
         for (const action of actions) this.emit({ type: "action", workflowId: this.workflow.id, stepKey: step.stepKey, action })
         await this.log("info", "step.completed", `${step.title}: ${effects.summary}`, step)
@@ -367,7 +436,8 @@ class Run {
 
   async compensateCompleted(reason: string): Promise<string[]> {
     const notes: string[] = []
-    const completed = this.steps.filter((step) => step.status === "completed").reverse()
+    // Completed writes, and a write that ran but whose postcondition failed: both changed data.
+    const completed = this.steps.filter((step) => step.status === "completed" || this.unverifiedWrites.has(step.id)).reverse()
     for (const step of completed) {
       const tool = getTool(step.tool)
       if (!tool || tool.kind !== "write" || !tool.compensate) continue
@@ -404,7 +474,9 @@ class Run {
 
   private async finishFailed(step: StepRow, error: SerializedError): Promise<WorkflowStatus> {
     await this.skipRemaining()
+    const wroteUnverified = this.unverifiedWrites.has(step.id)
     const rolledBack = await this.compensateCompleted(`Step ${step.stepKey} failed: ${error.message}`)
+    if (error.kind === "verification_failed" && (wroteUnverified || rolledBack.length > 0)) return this.finishRolledBack(step, error, rolledBack)
     const summary = `Stopped at "${step.title}": ${error.message}${rolledBack.length ? ` Rolled back: ${rolledBack.join(" ")}` : ""}`
     await this.setWorkflow("failed", { error: { ...error, stepKey: step.stepKey, rolledBack }, result: { summary, actions: this.actions.length }, actions: this.actions, completedAt: this.now(), durationMs: this.elapsed() })
     await writeAudit(this.db, { actor: this.actor, source: "intent", workflowId: this.workflow.id, action: "workflow.failed", status: "failure", permissionDecision: error.kind === "permission_denied" ? "denied" : "allowed", error, durationMs: this.elapsed() })
@@ -413,13 +485,59 @@ class Run {
     return "failed"
   }
 
+  /** A write's postcondition did not hold: every change of the run was undone, explained in plain words. */
+  private async finishRolledBack(step: StepRow, error: SerializedError, rolledBack: string[]): Promise<WorkflowStatus> {
+    const details = (error.details ?? {}) as { field?: string; expected?: unknown; actual?: unknown }
+    const found = details.field ? `re-reading it found ${details.field} "${String(details.actual)}" instead of "${String(details.expected)}"` : error.message
+    const summary = `"${step.title}" could not be confirmed: ${found}. ${rolledBack.length ? `Every change this run made was undone (${rolledBack.join(" ")}).` : "Nothing was left changed."}`
+    await this.setWorkflow("rolled_back", { error: { ...error, stepKey: step.stepKey, rolledBack }, result: { summary, actions: this.actions.length }, actions: this.actions, completedAt: this.now(), durationMs: this.elapsed() })
+    await writeAudit(this.db, {
+      actor: this.actor,
+      source: "intent",
+      workflowId: this.workflow.id,
+      stepId: step.id,
+      tool: step.tool,
+      action: "workflow.rolled_back",
+      status: "failure",
+      permissionDecision: "allowed",
+      params: { reason: summary, field: details.field, expected: details.expected, actual: details.actual, outcome: "rolled_back" },
+      error,
+      durationMs: this.elapsed(),
+    })
+    logEvent("warn", "workflow.rolled_back", { workflowId: this.workflow.id, userId: this.actor.id, stepKey: step.stepKey, tool: step.tool, rolledBack: rolledBack.length, durationMs: this.elapsed() })
+    this.emit({ type: "done", workflowId: this.workflow.id, status: "rolled_back", summary })
+    return "rolled_back"
+  }
+
   private async finishCompleted(): Promise<WorkflowStatus> {
+    // Verifying: result counts, the filters actually applied, and every write's postcondition.
+    await this.setWorkflow("verifying")
+    const checks = runChecks(
+      this.workflow.intent as Pick<Intent, "filters">,
+      this.steps.map((step) => ({ stepKey: step.stepKey, tool: step.tool, kind: getTool(step.tool)?.kind ?? "ui", status: step.status, input: step.input, output: step.output, verification: step.verification }))
+    )
+    this.emit({ type: "checks", workflowId: this.workflow.id, checks })
+    const failedChecks = checks.filter((check) => !check.ok)
+    await writeAudit(this.db, {
+      actor: this.actor,
+      source: "intent",
+      workflowId: this.workflow.id,
+      action: failedChecks.length ? "workflow.verification_failed" : "workflow.verified",
+      status: failedChecks.length ? "failure" : "success",
+      permissionDecision: "allowed",
+      params: { checks },
+    })
+    if (failedChecks.length) {
+      const last = this.steps.filter((step) => step.status === "completed").at(-1) ?? this.steps[0]
+      const message = `The result does not match the request: ${failedChecks.map((check) => `${check.label}: expected ${check.expected}, found ${check.actual}`).join("; ")}.`
+      return this.finishFailed(last, new WorkflowError("verification_failed", message, { checks }).toJSON())
+    }
     const summaries = this.steps
       .filter((step) => step.status === "completed")
       .map((step) => (step.output as { _summary?: string } | null)?._summary)
       .filter((value): value is string => Boolean(value))
     const summary = summaries.join(" ") || "All steps completed."
-    await this.setWorkflow("completed", { result: { summary, actions: this.actions.length }, actions: this.actions, error: null, completedAt: this.now(), durationMs: this.elapsed() })
+    await this.setWorkflow("completed", { result: { summary, actions: this.actions.length, checks }, actions: this.actions, error: null, completedAt: this.now(), durationMs: this.elapsed() })
     await writeAudit(this.db, { actor: this.actor, source: "intent", workflowId: this.workflow.id, action: "workflow.completed", status: "success", permissionDecision: "allowed", durationMs: this.elapsed() })
     logEvent("info", "workflow.completed", { workflowId: this.workflow.id, userId: this.actor.id, steps: this.steps.length, retries: this.steps.reduce((sum, step) => sum + Math.max(0, step.attempts - 1), 0), durationMs: this.elapsed() })
     this.emit({ type: "done", workflowId: this.workflow.id, status: "completed", summary })
@@ -462,7 +580,7 @@ export async function runWorkflow(db: Database, actor: Actor, workflowId: string
   const [claimed] = await db
     .update(t.workflows)
     .set({ status: "running", updatedAt: now })
-    .where(and(eq(t.workflows.id, workflowId), or(eq(t.workflows.status, "planned"), and(eq(t.workflows.status, "running"), lt(t.workflows.updatedAt, stale)))))
+    .where(and(eq(t.workflows.id, workflowId), or(eq(t.workflows.status, "planned"), and(inArray(t.workflows.status, ["running", "verifying"]), lt(t.workflows.updatedAt, stale)))))
     .returning()
   if (!claimed) {
     const [current] = await db.select({ status: t.workflows.status }).from(t.workflows).where(eq(t.workflows.id, workflowId))
@@ -470,18 +588,20 @@ export async function runWorkflow(db: Database, actor: Actor, workflowId: string
   }
   if (!claimed.startedAt) await db.update(t.workflows).set({ startedAt: now }).where(eq(t.workflows.id, workflowId))
   // Steps left mid-flight by a crashed process go back to pending; idempotency keys protect writes.
-  await db.update(t.workflowSteps).set({ status: "pending" }).where(and(eq(t.workflowSteps.workflowId, workflowId), inArray(t.workflowSteps.status, ["validating", "running", "retrying"])))
+  await db.update(t.workflowSteps).set({ status: "pending" }).where(and(eq(t.workflowSteps.workflowId, workflowId), inArray(t.workflowSteps.status, ["validating", "running", "verifying", "retrying"])))
   // Permissions are re-read from the database for the run, never taken from the session token.
   const fresh = (await loadActor(db, actor.id)) ?? actor
   const steps = await db.select().from(t.workflowSteps).where(eq(t.workflowSteps.workflowId, workflowId)).orderBy(asc(t.workflowSteps.position))
   emit({ type: "workflow", workflowId, status: "running" })
   await writeAudit(db, { actor: fresh, source: "intent", workflowId, action: "workflow.started", status: "success", permissionDecision: "allowed" })
+  await auditTransition(db, fresh, workflowId, "planned", "running")
   try {
     return await new Run(db, fresh, claimed, steps, emit, signal, options).execute()
   } catch (error) {
     const serialized = serialize(error)
     await db.update(t.workflows).set({ status: "failed", error: serialized, completedAt: new Date() }).where(eq(t.workflows.id, workflowId))
     await writeAudit(db, { actor: fresh, source: "intent", workflowId, action: "workflow.failed", status: "failure", permissionDecision: "allowed", error: serialized })
+    await auditTransition(db, fresh, workflowId, "running", "failed")
     emit({ type: "done", workflowId, status: "failed", summary: serialized.message })
     return "failed"
   }
@@ -524,6 +644,7 @@ export async function decideConfirmation(db: Database, actor: Actor, workflowId:
     .where(and(eq(t.workflows.id, workflowId), eq(t.workflows.status, "awaiting_approval"), eq(t.workflows.cancelRequested, false)))
     .returning({ id: t.workflows.id })
   if (!moved) throw new WorkflowError("conflict", "The workflow was cancelled before the decision was applied.")
+  await auditTransition(db, actor, workflowId, "awaiting_approval", decision === "approved" ? "planned" : "cancelled")
 
   if (decision === "approved") {
     if (step) await db.update(t.workflowSteps).set({ status: "pending" }).where(eq(t.workflowSteps.id, step.id))
@@ -552,6 +673,7 @@ export async function cancelWorkflow(db: Database, actor: Actor, workflowId: str
     await db.update(t.workflowSteps).set({ status: "cancelled" }).where(and(eq(t.workflowSteps.workflowId, workflowId), inArray(t.workflowSteps.status, ["pending", "awaiting_approval"])))
     await db.update(t.confirmations).set({ status: "expired" }).where(and(eq(t.confirmations.workflowId, workflowId), eq(t.confirmations.status, "pending")))
     await writeAudit(db, { actor, source: "intent", workflowId, action: "workflow.cancelled", status: "cancelled", permissionDecision: "allowed" })
+    await auditTransition(db, actor, workflowId, workflow.status as WorkflowStatus, "cancelled")
   }
   return { status: stopped ? ("cancelled" as const) : ("running" as const) }
 }
@@ -582,6 +704,7 @@ export async function retryWorkflow(db: Database, actor: Actor, workflowId: stri
     await db.update(t.confirmations).set({ status: "expired" }).where(and(inArray(t.confirmations.stepId, reset), eq(t.confirmations.status, "approved")))
   }
   await writeAudit(db, { actor, source: "intent", workflowId, action: "workflow.retry_requested", status: "pending", permissionDecision: "allowed" })
+  await auditTransition(db, actor, workflowId, "failed", "planned")
   return { status: "planned" as const }
 }
 
@@ -605,6 +728,7 @@ export async function rollbackWorkflow(db: Database, actor: Actor, workflowId: s
     .where(and(eq(t.workflows.id, workflowId), eq(t.workflows.status, workflow.status)))
     .returning({ id: t.workflows.id })
   if (!claimed) throw new WorkflowError("conflict", "The workflow changed while rolling back; reload it.")
+  await auditTransition(db, fresh, workflowId, workflow.status as WorkflowStatus, "rolled_back")
   const run = new Run(db, fresh, workflow, steps, emit, new AbortController().signal, {})
   const notes = await run.compensateCompleted("Rollback requested by the user.")
   await db.update(t.workflows).set({ updatedAt: new Date(), result: { summary: `Rolled back: ${notes.join(" ")}` } }).where(eq(t.workflows.id, workflowId))

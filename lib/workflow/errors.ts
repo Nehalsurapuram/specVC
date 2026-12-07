@@ -15,6 +15,7 @@ export const ERROR_KINDS = [
   "database_unavailable",
   "tool_unavailable",
   "verification_failed",
+  "interpretation_failed",
   "conflict",
   "cancelled",
   "internal",
@@ -22,8 +23,12 @@ export const ERROR_KINDS = [
 
 export type ErrorKind = (typeof ERROR_KINDS)[number]
 
-/** Transient kinds are retried with backoff; everything else fails the step at once. */
-const RETRYABLE: ReadonlySet<ErrorKind> = new Set(["timeout", "transient", "database_unavailable", "verification_failed"])
+/**
+ * Transient kinds are retried with backoff; everything else fails the step at once.
+ * A failed postcondition is not retried by re-running the write: the engine re-reads
+ * once (read-after-write lag) and then rolls back (lib/workflow/engine.ts).
+ */
+const RETRYABLE: ReadonlySet<ErrorKind> = new Set(["timeout", "transient", "database_unavailable"])
 
 export interface SerializedError {
   kind: ErrorKind
@@ -122,7 +127,9 @@ export function recoveryOptions(kind: ErrorKind): string[] {
     case "conflict":
       return ["Refresh the data; another change landed first", "Run the workflow again"]
     case "verification_failed":
-      return ["Retry the failed step", "Roll back completed changes"]
+      return ["Check the record on its page; the change was undone", "Run the command again"]
+    case "interpretation_failed":
+      return ["Try again in a moment", "Rephrase the objective"]
     case "cancelled":
       return ["Run the workflow again"]
     default:

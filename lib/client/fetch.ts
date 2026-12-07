@@ -33,16 +33,17 @@ export async function getJson<T>(url: string, init?: RequestInit): Promise<T> {
   return parse<T>(await fetch(url, { ...init, headers: { accept: "application/json", ...init?.headers } }))
 }
 
-export async function sendJson<T>(method: "POST" | "PATCH" | "PUT" | "DELETE", url: string, body?: unknown): Promise<T> {
+export async function sendJson<T>(method: "POST" | "PATCH" | "PUT" | "DELETE", url: string, body?: unknown, init?: { signal?: AbortSignal }): Promise<T> {
   return parse<T>(
     await fetch(url, {
       method,
+      signal: init?.signal,
       headers: { "content-type": "application/json", accept: "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   )
 }
 
-export function postJson<T = unknown>(url: string, body?: unknown): Promise<T> {
-  return sendJson<T>("POST", url, body)
+export function postJson<T = unknown>(url: string, body?: unknown, init?: { signal?: AbortSignal }): Promise<T> {
+  return sendJson<T>("POST", url, body, init)
 }

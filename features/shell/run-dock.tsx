@@ -33,9 +33,9 @@ export function RunDock() {
   const steps = workflow?.plan.steps ?? []
   const states = steps.map((step) => ({ step, state: stepState(workflow, live, step.id) }))
   const done = states.filter(({ state }) => state.status === "completed" || state.status === "skipped").length
-  const current = states.find(({ state }) => ["running", "retrying", "validating", "awaiting_approval", "failed"].includes(state.status))
+  const current = states.find(({ state }) => ["running", "verifying", "retrying", "validating", "awaiting_approval", "failed"].includes(state.status))
   const visual = status ? WORKFLOW_STATUS[status] : null
-  const active = status === "running" || status === "awaiting_approval" || status === "planned"
+  const active = status === "running" || status === "verifying" || status === "awaiting_approval" || status === "planned"
 
   return (
     <>

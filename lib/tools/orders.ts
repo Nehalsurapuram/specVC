@@ -36,6 +36,7 @@ const OrderSummary = z.object({ id: z.string(), number: z.string(), customerId: 
 
 export const searchOrders = defineTool({
   name: "searchOrders",
+  example: "Show pending orders.",
   title: "Search orders",
   description: "Finds orders by status, channel, customer, date range and order number or customer name.",
   module: "orders",
@@ -67,6 +68,7 @@ export const searchOrders = defineTool({
 
 export const analyzeFailedOrders = defineTool({
   name: "analyzeFailedOrders",
+  example: "Investigate failed orders and explain their causes.",
   title: "Investigate failed orders",
   description: "Groups failed orders by recorded cause and channel, links payment failure codes, and explains each cause from a fixed catalog.",
   module: "orders",
@@ -156,11 +158,12 @@ export const updateOrderStatus = defineTool({
       },
     }
   },
-  async verify(_input, output, ctx) {
-    const [row] = await ctx.db.select({ status: t.orders.status }).from(t.orders).where(eq(t.orders.id, output.orderId)).limit(1)
-    const ok = row?.status === output.status
-    return { ok, expected: output.status, actual: row?.status ?? "missing", message: ok ? `Re-read order ${output.number}: status is ${output.status}.` : `Order ${output.number} reads ${row?.status ?? "missing"}, expected ${output.status}.` }
-  },
+  postcondition: (_input, output) => ({
+    read: { tool: "readRecords", input: { resource: "orders", ids: [output.orderId] } },
+    field: "status",
+    expected: output.status,
+    actual: (read) => (read as { records: { status: string }[] }).records[0]?.status ?? "missing",
+  }),
   async compensate(_input, output, ctx) {
     if (output.previousStatus === output.status) return { summary: `Order ${output.number} was not changed.` }
     await ctx.db.update(t.orders).set({ status: output.previousStatus, updatedAt: ctx.now }).where(and(eq(t.orders.id, output.orderId), eq(t.orders.status, output.status)))
