@@ -54,3 +54,21 @@ export function sessionCookie(token: string) {
     maxAge: SESSION_TTL_SECONDS,
   }
 }
+
+/**
+ * A short-lived signed value for a multi-request flow (the Google sign-in round trip). The audience
+ * keeps it from ever being accepted as a session token, and vice versa.
+ */
+export async function signFlowToken(claims: Record<string, string>, audience: string, ttlSeconds: number): Promise<string> {
+  return new SignJWT(claims).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setIssuer("webintentos").setAudience(audience).setExpirationTime(`${ttlSeconds}s`).sign(secretKey())
+}
+
+export async function verifyFlowToken(token: string | undefined, audience: string): Promise<Record<string, unknown> | null> {
+  if (!token) return null
+  try {
+    const { payload } = await jwtVerify(token, secretKey(), { issuer: "webintentos", audience, algorithms: ["HS256"] })
+    return payload as Record<string, unknown>
+  } catch {
+    return null
+  }
+}

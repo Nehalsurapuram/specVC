@@ -10,9 +10,10 @@ import * as t from "@/lib/db/schema"
 
 import { SESSION_COOKIE, sessionCookie, signSession } from "./token"
 
-export async function startSession(db: Database, user: { id: string; roleId: string }, method: "password" | "demo") {
+export async function startSession(db: Database, user: { id: string; roleId: string }, method: "password" | "demo" | "google") {
   const store = await cookies()
-  store.set(sessionCookie(await signSession(user.id)))
+  const cookie = sessionCookie(await signSession(user.id))
+  store.set(cookie)
   await db.update(t.users).set({ lastLoginAt: new Date() }).where(eq(t.users.id, user.id))
   await writeAudit(db, {
     actor: { id: user.id, role: user.roleId as "admin" },
@@ -22,6 +23,8 @@ export async function startSession(db: Database, user: { id: string; roleId: str
     permissionDecision: "not_required",
     params: { method },
   })
+  /** Returned for handlers that answer with their own response object (a redirect). */
+  return cookie
 }
 
 export async function endSession() {

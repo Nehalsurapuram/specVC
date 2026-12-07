@@ -24,3 +24,4 @@
 @keyframes wi-slide{from{opacity:0;translate:30px 0}}
 .wi-auth-top i{animation:wi-pulse 1.8s ease-in-out infinite}
 @keyframes wi-pulse{50%{box-shadow:0 0 0 5px #62734233}}
+.wi-auth .wi-google{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:46px;margin-top:10px;border:1.5px solid var(--wi-ink);border-radius:10px;background:#fffdf2;color:var(--wi-ink);font-size:14px;font-weight:900;box-shadow:2px 2px var(--wi-ink);transition:background .18s,transform .18s,box-shadow .18s}.wi-auth .wi-google:hover{background:#fff;transform:translate(-2px,-2px);box-shadow:4px 4px var(--wi-ink)}.wi-auth .wi-google svg{width:20px;height:20px;flex:none}.wi-auth .wi-google[aria-disabled=true]{opacity:.55;pointer-events:none}

@@ -3,6 +3,7 @@
 import { AlertCircleIcon, EyeIcon, ShieldCheckIcon, WrenchIcon } from "lucide-react"
 import { useState } from "react"
 
+import { GoogleLogo } from "@/components/icons/google-logo"
 import { Spinner } from "@/components/ui/spinner"
 import { BRAND } from "@/config/brand"
 import { safeNext } from "@/lib/auth/safe-next"
@@ -22,11 +23,11 @@ const DEMO_ROLES: { role: DemoRole; label: string; description: string; icon: ty
 ]
 
 
-export function SignInForm({ next, demoEnabled }: { next?: string; demoEnabled: boolean }) {
+export function SignInForm({ next, demoEnabled, googleEnabled = false, initialError }: { next?: string; demoEnabled: boolean; googleEnabled?: boolean; initialError?: string }) {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [errors, setErrors] = useState<Errors>({})
-  const [formError, setFormError] = useState<string>()
+  const [formError, setFormError] = useState<string | undefined>(initialError)
   const [pending, setPending] = useState<"password" | DemoRole | null>(null)
 
   function enter() {
@@ -104,9 +105,16 @@ export function SignInForm({ next, demoEnabled }: { next?: string; demoEnabled: 
               </button>
             ))}
           </div>
-          <div className="wi-divider">OR WITH EMAIL</div>
         </>
       )}
+      {googleEnabled && (
+        // A plain link: the server redirects to Google and back, so no script is involved.
+        <a className="wi-google" href={`/api/auth/google?next=${encodeURIComponent(safeNext(next))}`} aria-disabled={pending !== null || undefined}>
+          <GoogleLogo />
+          Continue with Google
+        </a>
+      )}
+      {(demoEnabled || googleEnabled) && <div className="wi-divider">OR WITH EMAIL</div>}
       <form noValidate onSubmit={onSubmit} className="wi-email-form">
         <div className="wi-field">
           <label htmlFor="sign-in-email">Email</label>
