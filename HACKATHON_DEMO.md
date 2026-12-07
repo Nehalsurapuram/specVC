@@ -2,6 +2,8 @@
 
 WebIntentOS turns a plain-language objective into a validated, permission-checked workflow that runs against real database records and drives the app itself: it navigates, applies filters, creates records, prepares downloads and asks before anything sensitive. It is not a chat window: every command becomes a stored plan of registered tools, and the screens you would otherwise click through change in front of you.
 
+**Live demo:** https://webintentos-beige.vercel.app (Vercel + Neon Postgres). Sign in with the one-click demo buttons.
+
 This guide gives five reliable scenarios with their prompts and expected outcomes, shows how follow-ups work, explains the architecture, lists measured results and states the known limitations.
 
 ---
@@ -23,7 +25,7 @@ npm run dev          # http://localhost:3000, embedded PostgreSQL (PGlite), seed
 
 ## 2. Five demonstration scenarios
 
-Every outcome below was observed on a production build (`next start`) with a freshly seeded database on 7 December 2026. Counts depend on the seed and today's date, so yours will be close but not identical.
+Every outcome below was observed on 7 December 2026, both on a local production build with a freshly seeded database and on the live Vercel deployment (Neon Postgres). Counts depend on the seed and today's date, so yours will be close but not identical.
 
 ### Scenario 1: Navigate to records with filters applied
 | | |
@@ -135,6 +137,25 @@ Environment: one Windows laptop, production build (`next start`), embedded PGlit
 | 4 Pending orders → CSV, injected failure | completed after 1 automatic retry | 3 (4 tool executions) | 448 ms (includes the backoff wait) |
 | 5 Monthly report + CSV | completed | 3 | 56 ms |
 
+### Live deployment (https://webintentos-beige.vercel.app, Vercel + Neon, 7 December 2026)
+The same automated audit was run against the live site. All checks passed, with the same outcomes as locally:
+
+| Check | Live result |
+|---|---|
+| Scenario 1 | completed, 24 failed transactions found, 109 ms server time |
+| Scenario 2 | paused for approval, then 7 restock tasks created and re-read, 171 ms |
+| Scenario 3 | denied; run API 409, direct PATCH 403, order still pending |
+| Scenario 4 | completed after 1 automatic retry (`searchOrders` attempt 2), CSV served (HTTP 200), 468 ms |
+| Scenario 5 | completed, report saved, CSV with 109 rows, 122 ms |
+| Follow-ups | export / new range / "cancel the first one" / ambiguity / other user's context (404): all as expected |
+| Command matrix (16 prompts) | 3 complex completed; 3 ambiguous and 4 invalid clarified; 1 unknown order failed without retry; 2 injections refused; 3 unauthorized denied |
+| Security | no session 401, cross-site 403, forged token 401, other user's run 404, viewer export 403 |
+| Audit accuracy | 3 `tool.executed` for 3 completed steps, 1 `tool.retry` for 1 retry |
+| Browser | `?run=` survives reload; follow-up runs; Efficiency tab renders; no console errors |
+| Efficiency tab (live) | 82.2% fewer interactions (8 measured vs 45 by hand over 7 runs), 149 ms average, 17 backend actions, 1 recovered failure |
+
+Live durations are higher than local ones because every query crosses the network to Neon.
+
 ### Workflow efficiency (Workflows → Efficiency tab)
 Same run, after the scenarios, follow-ups and command matrix above:
 
@@ -180,7 +201,7 @@ Automated checks at the time of writing:
 
 ## 5. Known limitations
 
-- **Production hosting not yet verified.** Everything above was verified on a local production build, not on a deployed Vercel URL. Deployment needs a Vercel login, a Postgres database (`DATABASE_URL`) and `AUTH_SECRET`; see [docs/deploying.md](docs/deploying.md). Run the five scenarios again on the deployed URL before judging.
+- **Shared live demo.** Anyone with the link can use the demo accounts, so state changes from other visitors (restock tasks, cancelled orders, history) persist. Run `npm run db:reseed` with the production `DATABASE_URL` to reset the business data.
 - **The rule interpreter covers the documented objective families and their common variations.** Other phrasing gets a clarification question, never a guess. A configured model broadens understanding, but no model was exercised in the measured run.
 - **Follow-ups are deterministic.** They are resolved from the previous run's command and returned records: pronouns ("them", "those"), ordinals ("the first one"), new date ranges and new statuses. They can't refer to more than one run back, and records are matched by order or ticket number.
 - **Efficiency matching.** Runs are matched to an objective family by objective text. A variant with extra operations (e.g. the monthly report *with* CSV export) is not counted under the plain family, so it doesn't inflate the comparison against a baseline that lacks the extra steps.

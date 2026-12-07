@@ -6,6 +6,8 @@ It is not a chatbot overlay: the model (when one is configured) only produces a 
 
 All business data is synthetic. No real payments are executed.
 
+**Live demo:** https://webintentos-beige.vercel.app (one-click Admin, Manager and Viewer sign-in). Demo script and measured results: [HACKATHON_DEMO.md](./HACKATHON_DEMO.md).
+
 ## Quick start (Windows PowerShell, macOS or Linux)
 
 Requires Node.js 20.19 or newer and npm. No Docker, no WSL, no database server, no API key.
