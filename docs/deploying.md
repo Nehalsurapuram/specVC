@@ -33,4 +33,6 @@ Any PostgreSQL 14+ works (`DATABASE_DRIVER=postgres` uses node-postgres; Neon UR
 
 ## Resetting demo data
 
-`npm run db:reseed` replaces the synthetic business data (customers, orders, transactions, inventory, tickets, tasks, reports) and keeps users, workflows and the audit trail. `npm run db:reset` drops everything.
+On Vercel, where the database secret cannot be pulled to your machine: add `DB_RESEED_ON_BUILD=true` to the project's Production environment, redeploy once (`npx vercel deploy --prod`), then remove the variable so later deploys keep the data. The build log shows `DB_RESEED_ON_BUILD: business data replaced`. Preview builds ignore the flag.
+
+Locally, `npm run db:reseed` replaces the synthetic business data (customers, orders, transactions, inventory, tickets, tasks, reports) and keeps users, workflows and the audit trail. `npm run db:reset` drops everything.
