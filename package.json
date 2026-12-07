@@ -18,7 +18,8 @@
     "db:reseed": "tsx scripts/db.ts reseed",
     "db:reset": "tsx scripts/db.ts reset",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
-    "benchmark": "node scripts/benchmark/run.mjs"
+    "benchmark": "node scripts/benchmark/run.mjs",
+    "a11y": "node scripts/a11y.mjs"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.115",
@@ -66,6 +67,7 @@
   },
   "devDependencies": {
     "@types/pg": "^8.23.1",
+    "axe-core": "^4.14.1",
     "drizzle-kit": "^0.31.11",
     "eslint": "^9.39.5",
     "eslint-config-next": "16.4.6",

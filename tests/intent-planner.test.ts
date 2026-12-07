@@ -92,6 +92,7 @@ describe("planner", () => {
     const proposed = [{ id: "s1", tool: "checkInventory", inputJson: '{"lowStockOnly":true}', dependsOn: [], reason: "custom" }]
     const result = buildPlan(intent, proposed, NOW)
     expect(result.plan.source).toBe("llm")
+    expect(result.plan.before).toEqual({ steps: 1, depth: 1 })
     expect(() => buildPlan(intent, [{ id: "s1", tool: "deleteEverything", inputJson: "{}", dependsOn: [], reason: "" }], NOW)).toThrow()
   })
 
@@ -105,6 +106,19 @@ describe("planner", () => {
     expect(steps.map((step) => step.id)).toEqual(["s1", "s4"])
     expect(steps[1].dependsOn).toEqual(["s1"])
     expect(notes).toHaveLength(2)
+  })
+
+  it("records the drafted plan next to the optimized one", () => {
+    const intent = { ...interpretWithRules("Find all failed transactions from the last seven days."), module: "dashboard" as const, operation: "navigate" as const, filters: { ...interpretWithRules("x").filters, search: null, dateRange: null }, objective: "do something custom" }
+    const proposed = [
+      { id: "s1", tool: "checkInventory", inputJson: '{"lowStockOnly":true}', dependsOn: [], reason: "" },
+      { id: "s2", tool: "checkInventory", inputJson: '{"lowStockOnly":true}', dependsOn: ["s1"], reason: "" },
+      { id: "s3", tool: "navigateToPage", inputJson: '{"page":"inventory","params":{}}', dependsOn: ["s2"], reason: "" },
+    ]
+    const { plan } = buildPlan(intent, proposed, NOW)
+    expect(plan.before).toEqual({ steps: 3, depth: 3 })
+    expect(plan.steps).toHaveLength(2)
+    expect(plan.depth).toBe(2)
   })
 })
 

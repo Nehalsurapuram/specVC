@@ -156,6 +156,22 @@ The same automated audit was run against the live site. All checks passed, with 
 
 Live durations are higher than local ones because every query crosses the network to Neon.
 
+### Browser benchmark: manual vs intent, measured (`npm run benchmark`)
+
+A headless Chromium drives the production build and counts every click, typed value and key press on both paths; the end state is verified the same way for each. 5 recorded runs per path after a warm-up. Full report: [docs/benchmarks/REPORT.md](./docs/benchmarks/REPORT.md); the **Impact** page (`/impact`) renders the same data.
+
+| Task | Interactions: by hand / Studio / ⌘K palette | Success |
+|---|---|---|
+| Failed transactions, last 7 days | 8 / 4 / 3 | 15/15 |
+| Customers with unresolved tickets | 2 / 4 / 3 | 15/15 |
+| Pending orders → CSV | 5 / 4 / 3 | 15/15 |
+| Monthly sales report | 3 / 4 / 3 | 15/15 |
+| **All four** | **18 / 16 / 12 (33% fewer with the palette)** | **60/60** |
+
+- Intent saves interactions on tasks that combine filters, fields or a follow-up action; it does **not** on tasks the screen already offers as a one- or two-click control.
+- Machine time is under 2 s (median) on every path, so no time saving is claimed; a person's reading and deciding time is not measured.
+- API: 10 scenarios × 5 (reads, report + CSV, injected failure → retry, approve → roll back, viewer denial, prompt injection, ambiguity): **50/50 as expected**, planning median 34–40 ms. Concurrency: 12 workflows from 3 users at once, **12/12 completed** in 1.83 s.
+
 ### Workflow efficiency (Workflows → Efficiency tab)
 Same run, after the scenarios, follow-ups and command matrix above:
 
@@ -170,7 +186,8 @@ Same run, after the scenarios, follow-ups and command matrix above:
 | Recovered failures | 1 (automatic retry) |
 
 How the numbers are obtained:
-- **Manual interactions are estimates**, not user measurements. They come from `lib/metrics/baselines.ts`, written by walking the shortest manual path through the app's own screens and counting each page visit, click, filter choice and typed value. Each path is listed step by step in the Templates tab.
+- **These manual interactions are estimates** and count a typed command as one interaction. The browser benchmark above counts every key press on both paths and measures a smaller saving (33% over four tasks, none on two of them); quote that figure when the two differ.
+- Manual interactions here are not user measurements. They come from `lib/metrics/baselines.ts`, written by walking the shortest manual path through the app's own screens and counting each page visit, click, filter choice and typed value. Each path is listed step by step in the Templates tab.
 - **Intent interactions are measured per run** from stored records: 1 (the command), plus each approval decision, plus each user retry or resume.
 - **Backend actions** sum the step attempts recorded for each run.
 - **Recovered failures** are steps that failed and then completed on retry, plus runs finished after a user retry.
@@ -191,11 +208,13 @@ How the numbers are obtained:
 | 9 | Refresh keeps workflow history | **Fixed in this audit** | The Studio now writes `?run=` after a run; reload reopens the completed run (browser-verified) |
 | 10 | No exposed secrets or insecure endpoints | **Fixed in this audit** | No keys in the repo or in client code; every API route authenticates and checks permissions; a token signed with the public development secret is now refused by any production server (it was accepted outside Vercel) |
 
-Automated checks at the time of writing:
+Automated checks at the time of writing (7 December 2026, branch `improve/rubric-pass`):
 - `npm run typecheck`: clean.
-- `npm run lint`: 0 errors, 3 warnings (deliberate full-page reloads on sign-out and session expiry).
-- `npm test`: 90 tests pass.
+- `npm run lint`: 0 errors, 0 warnings.
+- `npm test`: 120 tests in 13 files pass (engine, planner, model path with a scripted model, security, hardening, concurrency, queries, users and rate limits).
 - `npm run build`: succeeds.
+- `npm run a11y`: 17 screens × light and dark, 0 axe-core violations (WCAG 2.2 A/AA rules).
+- `npm run benchmark`: 60/60 browser runs, 50/50 API scenarios as expected, 12/12 concurrent workflows.
 
 ---
 
@@ -206,6 +225,6 @@ Automated checks at the time of writing:
 - **Follow-ups are deterministic.** They are resolved from the previous run's command and returned records: pronouns ("them", "those"), ordinals ("the first one"), new date ranges and new statuses. They can't refer to more than one run back, and records are matched by order or ticket number.
 - **Efficiency matching.** Runs are matched to an objective family by objective text. A variant with extra operations (e.g. the monthly report *with* CSV export) is not counted under the plain family, so it doesn't inflate the comparison against a baseline that lacks the extra steps.
 - **Durations are from a local embedded database.** A hosted database adds network latency per query.
-- **One-click demo sign-in is on by default**, including the Admin account. Set `DEMO_LOGIN_ENABLED=false` for anything beyond a demo.
+- **One-click demo sign-in is on by default**, including the Admin account. The demo accounts themselves cannot be changed while it is on, so the buttons keep working for every visitor. Set `DEMO_LOGIN_ENABLED=false` for anything beyond a demo.
 - **Embedded PGlite allows one server process per data directory** and is disabled on Vercel. Hosted deployments use Neon or any PostgreSQL.
 - **Synthetic data only.** There is no payment execution or real-money integration, by design.

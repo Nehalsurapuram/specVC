@@ -36,7 +36,8 @@ function toastError(error: Error) {
 
 const ROLE_OPTIONS = ROLE_IDS.map((role) => ({ value: role, label: ROLE_LABELS[role] }))
 
-export function UsersTable() {
+/** `lockedIds`: the one-click demo accounts, which stay as seeded while demo sign-in is on. */
+export function UsersTable({ lockedIds = [] }: { lockedIds?: string[] }) {
   // An empty default sort lets the server order by role (admins first), then name.
   const list = useListState({ filters: FILTERS, defaultSort: "" })
   const session = useSession()
@@ -85,7 +86,7 @@ export function UsersTable() {
         sortId: "role",
         className: "w-40",
         cell: (row) =>
-          manage && row.id !== session.id ? (
+          manage && row.id !== session.id && !lockedIds.includes(row.id) ? (
             <Select items={ROLE_ITEMS} value={row.role} disabled={change.isPending} onValueChange={(value) => value && value !== row.role && change.mutate({ user: row, role: value as Role }, { onError: (error) => toastError(error) })}>
               <SelectTrigger size="sm" aria-label={`Role of ${row.name}`} className="h-7 w-28 border-transparent bg-transparent shadow-none hover:border-input">
                 <SelectValue />
@@ -117,6 +118,10 @@ export function UsersTable() {
               cell: (row: User) =>
                 row.id === session.id ? (
                   <span className="text-xs text-muted-foreground">Your account</span>
+                ) : lockedIds.includes(row.id) ? (
+                  <span className="text-xs text-muted-foreground" title="Kept as seeded so the one-click demo sign-in works for everyone.">
+                    Demo account
+                  </span>
                 ) : row.status === "active" ? (
                   <Button variant="ghost" size="sm" className="text-destructive" disabled={change.isPending} onClick={() => setDisabling(row)}>
                     <BanIcon data-icon="inline-start" />
@@ -134,7 +139,7 @@ export function UsersTable() {
     ],
     // The mutation object is stable; pending state and permissions decide the controls.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [manage, session.id, change.isPending]
+    [manage, session.id, change.isPending, lockedIds]
   )
 
   const filtered = list.activeFilterCount > 0

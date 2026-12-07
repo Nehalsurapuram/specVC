@@ -143,7 +143,8 @@ Results are written to `docs/benchmarks/results.json` and [docs/benchmarks/REPOR
 
 - `GET /api/health` checks the database (`select 1`, with latency) and reports the interpreter in use; 200 when healthy, 503 otherwise, never cached.
 - Server logs are one JSON object per line (`lib/observability/log.ts`), redacted with the same rules as the audit trail. Every API response carries an `x-request-id` (the Vercel request id when present) that also appears in its `http.request` log line.
-- Rate limits: 30 objectives per minute per user; sign-in 8 attempts per 10 minutes per address and email, plus 20 per 10 minutes per account regardless of the forwarded address.
+- Rate limits: 30 objectives per minute per user; sign-in 8 attempts per 10 minutes per address and email, plus 20 per 10 minutes per account regardless of the forwarded address. Counters live in the database (`rate_limits`, keys stored as SHA-256 hashes) and are updated with one atomic upsert, so every server instance shares them.
+- User administration locks the active administrators in a transaction before a role or status change, so two administrators demoting each other at once cannot leave none. While one-click demo sign-in is on, the three demo accounts cannot be changed, so a visitor signed in as the demo Admin cannot break the demo for the next one.
 - Workflow state changes (run, approve, reject, cancel, retry, roll back) are claimed with conditional updates, so two requests can never both act on the same workflow.
 
 ## Testing
@@ -162,15 +163,16 @@ npm run lint
 | `security.test.ts`, `hardening.test.ts` | Injection screening, permission enforcement, redirect safety, approval escalation through references, approval expiry on retry, export URLs, sign-in throttling |
 | `concurrency.test.ts` | Double run, double approval, approve vs reject, approve vs cancel, double rollback, rollback vs retry, parallel workflows across roles |
 | `queries.test.ts` | Aggregate counts in list queries |
+| `users-and-limits.test.ts` | The shared rate limiter (concurrent hits counted once, windows, hashed keys), the last-administrator race, demo-account protection |
+
+`npm run a11y` (with the app running) checks every screen in light and dark themes with axe-core against WCAG 2.2 A/AA rules and exits non-zero on any violation. `npm run benchmark` is described above.
 
 ## Known limits
 
 - **No live model was exercised in this repository's tests or benchmark.** The model path is tested with a scripted model; with `AI_PROVIDER=none` the rule interpreter handles the documented objective families and their variations, and anything else asks for clarification. A configured model widens the phrasing understood, not the operations: those are the registered tools.
 - Runs execute inside the streaming request. Closing the tab pauses a run (it can be resumed); a crashed process's run can be reclaimed after two minutes.
-- Rate limits are kept in memory per server instance; on several instances they need a shared store (for example Redis).
-- One-click demo sign-in is on unless `DEMO_LOGIN_ENABLED=false`.
-- Two administrators demoting each other at the same moment could leave no administrator.
-- Changing the two date fields of a list page within about a tenth of a second of each other can drop the first value (URL state in the dashboard kit). People do not type that fast; the benchmark waits for the list to refresh between fields.
+- One-click demo sign-in (including Admin) is on unless `DEMO_LOGIN_ENABLED=false`. That is deliberate for judging; the demo accounts are protected from changes, but anyone with the link can use the demo Admin's other powers on synthetic data. Turn it off for anything beyond a demo.
+- The accessibility check covers each screen's default state; dialogs, menus and sheets were checked by hand only through the existing keyboard and label patterns.
 
 ## What is original and what is not
 

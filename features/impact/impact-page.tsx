@@ -58,6 +58,9 @@ export interface BenchmarkResults {
   concurrency: { workflows: number; users: number; completed: number; wallMs: number; perWorkflowMs: Timing | null }
 }
 
+/** Lower-cases the first letter only, so acronyms such as CSV keep their case. */
+const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1)
+
 const PATHS = [
   { key: "manual", label: "By hand", hint: "Sidebar, filters, fields, buttons" },
   { key: "studio", label: "Intent Studio", hint: "Open the Studio, type, Enter" },
@@ -143,7 +146,7 @@ function TaskCard({ task }: { task: TaskResult }) {
                 <tr key={key} className="border-b last:border-0">
                   <th scope="row" className="py-3 pe-3 text-start align-top font-medium">
                     <span className="block">{label}</span>
-                    <span className="block text-xs font-normal text-muted-foreground">{hint}</span>
+                    <span className="hidden text-xs font-normal text-muted-foreground sm:block">{hint}</span>
                   </th>
                   <td className="w-2/5 py-3 pe-3 align-top">
                     <div className="flex items-center gap-2">
@@ -222,14 +225,14 @@ export function ImpactPage({ results }: { results: BenchmarkResults }) {
           </CardDescription>
         </CardHeader>
         <CardContent className="overflow-x-auto">
-          <table className="w-full min-w-[640px] text-sm">
+          <table className="w-full text-sm sm:min-w-[640px]">
             <caption className="sr-only">API scenario outcomes and latency</caption>
             <thead>
               <tr className="border-b text-xs text-muted-foreground">
                 <th scope="col" className="py-2 text-start font-medium">
                   Scenario
                 </th>
-                <th scope="col" className="py-2 text-start font-medium">
+                <th scope="col" className="hidden py-2 text-start font-medium sm:table-cell">
                   Role
                 </th>
                 <th scope="col" className="py-2 text-start font-medium">
@@ -238,10 +241,10 @@ export function ImpactPage({ results }: { results: BenchmarkResults }) {
                 <th scope="col" className="py-2 text-end font-medium">
                   As expected
                 </th>
-                <th scope="col" className="py-2 text-end font-medium">
+                <th scope="col" className="hidden py-2 ps-3 text-end font-medium sm:table-cell">
                   Plan (median)
                 </th>
-                <th scope="col" className="py-2 text-end font-medium">
+                <th scope="col" className="hidden py-2 ps-3 text-end font-medium sm:table-cell">
                   Run (median)
                 </th>
               </tr>
@@ -249,10 +252,10 @@ export function ImpactPage({ results }: { results: BenchmarkResults }) {
             <tbody className="font-mono tabular-nums">
               {api.summary.map((row) => (
                 <tr key={row.id} className="border-b last:border-0">
-                  <th scope="row" className="py-2.5 text-start font-sans font-medium">
+                  <th scope="row" className="py-2.5 pe-3 text-start font-sans font-medium">
                     {SCENARIO_LABELS[row.id] ?? row.id}
                   </th>
-                  <td className="py-2.5 font-sans capitalize">{row.role}</td>
+                  <td className="hidden py-2.5 font-sans capitalize sm:table-cell">{row.role}</td>
                   <td className="py-2.5">
                     <Badge variant="outline" className="font-mono text-[11px]">
                       {row.expect.replaceAll("_", " ")}
@@ -261,8 +264,8 @@ export function ImpactPage({ results }: { results: BenchmarkResults }) {
                   <td className={cn("py-2.5 text-end", row.asExpected < row.runs && "text-destructive")}>
                     {row.asExpected}/{row.runs}
                   </td>
-                  <td className="py-2.5 text-end">{ms(row.planMs?.median)}</td>
-                  <td className="py-2.5 text-end">{ms(row.runMs?.median)}</td>
+                  <td className="hidden py-2.5 ps-3 text-end whitespace-nowrap sm:table-cell">{ms(row.planMs?.median)}</td>
+                  <td className="hidden py-2.5 ps-3 text-end whitespace-nowrap sm:table-cell">{ms(row.runMs?.median)}</td>
                 </tr>
               ))}
             </tbody>
@@ -281,18 +284,18 @@ export function ImpactPage({ results }: { results: BenchmarkResults }) {
           <CardContent className="flex flex-col gap-2 text-sm text-muted-foreground">
             {fewer.length > 0 && (
               <p>
-                Fewer interactions with intent on <span className="text-foreground">{fewer.map((task) => task.title.toLowerCase()).join(", ")}</span>: tasks that combine several filters, fields or a follow-up action.
+                Fewer interactions with intent on <span className="text-foreground">{fewer.map((task) => lowerFirst(task.title)).join(", ")}</span>: tasks that combine several filters, fields or a follow-up action.
               </p>
             )}
             {notFewer.length > 0 && (
               <p>
-                No saving on <span className="text-foreground">{notFewer.map((task) => task.title.toLowerCase()).join(", ")}</span>: the screen already has a one- or two-click control for it, and typing an objective is not shorter.
+                No saving on <span className="text-foreground">{notFewer.map((task) => lowerFirst(task.title)).join(", ")}</span>: the screen already has a one- or two-click control for it, and typing an objective is not shorter.
               </p>
             )}
             <p>
               {slowest && (
                 <>
-                  Every path finished within {ms(slowest.median)} of machine time (median; slowest: {slowest.label.toLowerCase()} on {slowest.task.toLowerCase()}), so speed is not where the paths differ.{" "}
+                  Every path finished within {ms(slowest.median)} of machine time (median; slowest: {lowerFirst(slowest.label)} on {lowerFirst(slowest.task)}), so speed is not where the paths differ.{" "}
                 </>
               )}
               A person also reads and decides between manual steps; that time is not in these figures, and it is where the saving on multi-step tasks would show.

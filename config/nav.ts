@@ -65,7 +65,11 @@ export const SECONDARY_NAV: AppNavLink[] = [
 /** The nav a user with these permissions may see. */
 export function navFor(permissions: ReadonlySet<string>): { nav: NavGroup[]; secondary: NavLink[] } {
   const allowed = (link: AppNavLink) => !link.permission || permissions.has(link.permission)
-  const strip = ({ permission: _permission, ...link }: AppNavLink): NavLink => link
+  const strip = (link: AppNavLink): NavLink => {
+    const copy: Partial<AppNavLink> = { ...link }
+    delete copy.permission
+    return copy as NavLink
+  }
   return {
     nav: NAV.map((group) => ({ label: group.label, items: group.items.filter(allowed).map(strip) })).filter((group) => group.items.length > 0),
     secondary: SECONDARY_NAV.filter(allowed).map(strip),

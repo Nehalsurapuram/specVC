@@ -240,11 +240,11 @@ function Interpretation({ workflow }: { workflow: WorkflowView }) {
             </div>
           </div>
         )}
-        {(workflow.plan.optimizations.length > 0 || intent.fallbackReason) && (
+        {(workflow.plan.steps.length > 0 || workflow.plan.optimizations.length > 0 || intent.fallbackReason) && (
           <ul className="flex flex-col gap-1 text-xs text-muted-foreground">
             {workflow.plan.steps.length > 0 && (
               <li>
-                Plan: {workflow.plan.steps.length} step{workflow.plan.steps.length === 1 ? "" : "s"} in {workflow.plan.depth} stage{workflow.plan.depth === 1 ? "" : "s"} ({workflow.plan.source === "template" ? "deterministic template" : "validated model proposal"}).
+                <PlanShape plan={workflow.plan} />
               </li>
             )}
             {workflow.plan.optimizations.map((note) => (
@@ -255,6 +255,30 @@ function Interpretation({ workflow }: { workflow: WorkflowView }) {
         )}
       </CardContent>
     </Card>
+  )
+}
+
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`
+
+/** The drafted plan against the optimized one: what the optimizer removed and how many rounds the engine needs. */
+function PlanShape({ plan }: { plan: WorkflowView["plan"] }) {
+  const source = plan.source === "template" ? "deterministic template" : "validated model proposal"
+  const after = `${plural(plan.steps.length, "step")} in ${plural(plan.depth, "stage")}`
+  if (!plan.before) return <>Plan: {after} ({source}).</>
+  const changed = plan.before.steps !== plan.steps.length || plan.before.depth !== plan.depth
+  return (
+    <>
+      Plan ({source}): drafted {plural(plan.before.steps, "step")} in {plural(plan.before.depth, "stage")}
+      {changed ? (
+        <>
+          {" "}
+          → optimized to <span className="font-medium text-foreground">{after}</span>.
+        </>
+      ) : (
+        <>, already minimal.</>
+      )}
+      {plan.depth < plan.steps.length && <> Steps in the same stage run in parallel.</>}
+    </>
   )
 }
 

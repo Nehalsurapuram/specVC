@@ -3,7 +3,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
 import { AppActionSchema } from "@/lib/app-actions/schema"
 import { loadActor } from "@/lib/auth/actor"
-import { hitRateLimit } from "@/lib/auth/rate-limit"
 import { safeNext } from "@/lib/auth/safe-next"
 import type { DatabaseHandle } from "@/lib/db/client"
 import * as t from "@/lib/db/schema"
@@ -104,13 +103,5 @@ describe("exports", () => {
     const input = exportCSV.inputSchema.parse({ resource: "customers", ids })
     const { output } = await exportCSV.execute(input, ctx)
     expect(output.rowCount).toBe(ids.length)
-  })
-})
-
-describe("sign-in throttling", () => {
-  it("limits an account even when the client rotates its forwarded address", () => {
-    const account = `account:victim-${Date.now()}@example.com`
-    const results = Array.from({ length: 25 }, () => hitRateLimit(account, 20, 60_000))
-    expect(results.filter(Boolean)).toHaveLength(5)
   })
 })

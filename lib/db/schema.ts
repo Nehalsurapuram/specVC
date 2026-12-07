@@ -505,6 +505,20 @@ export type TransactionRow = typeof transactions.$inferSelect
 export type TicketRow = typeof supportTickets.$inferSelect
 export type TaskRow = typeof tasks.$inferSelect
 export type ReportRow = typeof reports.$inferSelect
+/**
+ * Fixed-window rate-limit counters, shared by every server instance. The key is a SHA-256 hash
+ * (it may be built from an address and an email), so no personal data is stored here.
+ */
+export const rateLimits = pgTable(
+  "rate_limits",
+  {
+    key: text("key").primaryKey(),
+    count: integer("count").notNull(),
+    resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [index("rate_limits_reset_at_idx").on(table.resetAt), check("rate_limits_count_positive", sql`${table.count} > 0`)]
+)
+
 export type WorkflowRow = typeof workflows.$inferSelect
 export type WorkflowStepRow = typeof workflowSteps.$inferSelect
 export type ExecutionLogRow = typeof executionLogs.$inferSelect

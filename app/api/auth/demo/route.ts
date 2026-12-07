@@ -2,12 +2,11 @@ import { and, eq } from "drizzle-orm"
 import { z } from "zod"
 
 import { ApiError, json, publicHandler, readJson } from "@/lib/api/http"
-import { demoLoginEnabled, startSession } from "@/lib/auth/sign-in"
+import { DEMO_ACCOUNTS, demoLoginEnabled, startSession } from "@/lib/auth/sign-in"
 import { getDb } from "@/lib/db"
 import * as t from "@/lib/db/schema"
 
 /** One-click sign-in as a seeded demo account. Off when DEMO_LOGIN_ENABLED=false. */
-const DEMO_ACCOUNTS = { admin: "usr_admin", manager: "usr_manager", viewer: "usr_viewer" } as const
 const Body = z.object({ role: z.enum(["admin", "manager", "viewer"]) })
 
 export const POST = publicHandler(async (request) => {

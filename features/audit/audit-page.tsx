@@ -62,10 +62,11 @@ function AuditList() {
               setSelected(row)
             }}
             className="flex flex-col text-start underline-offset-4 hover:underline"
-            aria-label={`Open audit entry ${String(row.id)}: ${row.action}`}
           >
+            {/* The accessible name starts with the visible date and time (WCAG 2.5.3), then says what the button does. */}
             <span>{formatDate(row.createdAt)}</span>
             <span className="font-mono text-xs text-muted-foreground tabular-nums">{formatDate(row.createdAt, "time")}</span>
+            <span className="sr-only">{`, open audit entry ${String(row.id)}: ${row.action}`}</span>
           </button>
         ),
       },

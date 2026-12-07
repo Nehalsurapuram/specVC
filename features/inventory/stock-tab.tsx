@@ -48,7 +48,7 @@ export function StockTab({ onShowTasks }: { onShowTasks: () => void }) {
 
   const columns = useMemo<DataColumn<Item>[]>(
     () => [
-      { id: "sku", header: "SKU", sortId: "sku", className: "w-36", cell: (row) => <span className="font-mono text-xs">{row.sku}</span> },
+      { id: "sku", header: "SKU", sortId: "sku", className: "w-36 ps-4", cell: (row) => <span className="font-mono text-xs">{row.sku}</span> },
       {
         id: "name",
         header: "Product",

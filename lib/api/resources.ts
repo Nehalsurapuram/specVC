@@ -1,10 +1,11 @@
 import "server-only"
 
-import { eq } from "drizzle-orm"
+import { and, asc, eq } from "drizzle-orm"
 import { z } from "zod"
 
 import { writeAudit } from "@/lib/audit"
 import type { Permission } from "@/lib/auth/permissions"
+import { DEMO_ACCOUNTS, demoLoginEnabled } from "@/lib/auth/sign-in"
 import type { Database } from "@/lib/db/client"
 import * as t from "@/lib/db/schema"
 import type { ListResult, ParsedListQuery } from "@/lib/queries/common"
@@ -39,13 +40,29 @@ async function updateUser(db: Database, actor: Actor, id: string, body: unknown)
   if (!actor.permissions.has("users:manage")) throw new ApiError(403, "permission_denied", "Only administrators can change users.")
   const patch = UserPatch.parse(body)
   if (id === actor.id) throw new ApiError(400, "precondition_failed", "You cannot change your own role or status; ask another administrator.")
+  // On a public demo anyone can sign in as the demo administrator; the demo accounts stay as seeded so every visitor's one-click sign-in keeps its role.
+  if (demoLoginEnabled() && (Object.values(DEMO_ACCOUNTS) as string[]).includes(id)) {
+    throw new ApiError(400, "precondition_failed", "Demo accounts cannot be changed while one-click demo sign-in is on.")
+  }
   const before = await getUser(db, id)
   if (!before) throw new ApiError(404, "not_found", "No such user.")
-  if (before.role === "admin" && (patch.role && patch.role !== "admin" || patch.status === "disabled")) {
-    const admins = await db.select({ id: t.users.id }).from(t.users).where(eq(t.users.roleId, "admin"))
-    if (admins.length <= 1) throw new ApiError(400, "precondition_failed", "The last administrator cannot be demoted or disabled.")
-  }
-  await db.update(t.users).set({ ...(patch.role ? { roleId: patch.role } : {}), ...(patch.status ? { status: patch.status } : {}), updatedAt: new Date() }).where(eq(t.users.id, id))
+  await db.transaction(async (tx) => {
+    // Lock the active administrators first, always in id order, then the target: two administrators
+    // demoting each other at once are serialized (no deadlock), and the second sees the first's change.
+    const admins = await tx
+      .select({ id: t.users.id })
+      .from(t.users)
+      .where(and(eq(t.users.roleId, "admin"), eq(t.users.status, "active")))
+      .orderBy(asc(t.users.id))
+      .for("update")
+    const [target] = await tx.select({ roleId: t.users.roleId, status: t.users.status }).from(t.users).where(eq(t.users.id, id)).for("update")
+    if (!target) throw new ApiError(404, "not_found", "No such user.")
+    const removesAnAdmin = target.roleId === "admin" && target.status === "active" && ((patch.role && patch.role !== "admin") || patch.status === "disabled")
+    if (removesAnAdmin && !admins.some((admin) => admin.id !== id)) {
+      throw new ApiError(400, "precondition_failed", "The last active administrator cannot be demoted or disabled.")
+    }
+    await tx.update(t.users).set({ ...(patch.role ? { roleId: patch.role } : {}), ...(patch.status ? { status: patch.status } : {}), updatedAt: new Date() }).where(eq(t.users.id, id))
+  })
   const after = await getUser(db, id)
   await writeAudit(db, { actor, source: "ui", action: "user.updated", status: "success", permissionDecision: "allowed", params: { userId: id, ...patch }, previousState: { role: before.role, status: before.status }, newState: { role: after?.role, status: after?.status } })
   return after

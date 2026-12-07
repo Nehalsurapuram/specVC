@@ -467,6 +467,7 @@ export function buildPlan(intent: Intent, proposed: ProposedStep[], now: Date): 
       riskLevel: maxRisk(steps.map((step) => step.risk)),
       requiredPermissions: [...new Set(steps.flatMap((step) => step.requiredPermissions))].sort(),
       depth: depthOf(optimized.steps),
+      before: { steps: drafts.length, depth: depthOf(drafts) },
     },
     discardedProposal,
   }

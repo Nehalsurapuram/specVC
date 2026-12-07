@@ -19,7 +19,7 @@ const Body = z.object({
 /** Interprets a command and persists the validated plan. Nothing runs until POST /api/workflows/:id/run. */
 export const POST = handler("workflows:execute", async ({ request, actor, db }) => {
   const body = await readJson(request, Body)
-  if (hitRateLimit(`intent:${actor.id}`, 30, 60_000)) throw new ApiError(429, "rate_limited", "Too many objectives in a minute. Wait a moment and try again.")
+  if (await hitRateLimit(db, `intent:${actor.id}`, 30, 60_000)) throw new ApiError(429, "rate_limited", "Too many objectives in a minute. Wait a moment and try again.")
   const interpreted = await interpretInContext(db, actor.id, body.command, body.contextWorkflowId, request.signal)
   const created = await createWorkflow(db, actor, interpreted, { simulateFailure: body.simulateFailure, now: new Date() })
   const detail = await getWorkflowDetail(db, created.id)

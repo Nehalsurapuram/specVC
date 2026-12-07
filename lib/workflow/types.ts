@@ -42,6 +42,8 @@ export const PlanSchema = z.object({
   requiredPermissions: z.array(z.string()),
   /** Longest dependency chain: the number of sequential rounds the engine needs. */
   depth: z.number().int().min(0),
+  /** The plan as drafted (template or model proposal), before the optimizer: shown next to the result in the Studio. Absent on older runs. */
+  before: z.object({ steps: z.number().int().min(0), depth: z.number().int().min(0) }).optional(),
 })
 
 export type PlanStep = z.infer<typeof PlanStepSchema>

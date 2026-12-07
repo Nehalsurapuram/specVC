@@ -31,6 +31,8 @@ export function useSignOut() {
       setPending(true)
       try {
         await postJson("/api/auth/sign-out")
+        // A full page load on purpose: it drops every cached query of the signed-out user.
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
         window.location.assign("/sign-in")
       } catch {
         setPending(false)

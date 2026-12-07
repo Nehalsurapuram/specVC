@@ -20,6 +20,8 @@ async function parse<T>(response: Response): Promise<T> {
   if (!response.ok) {
     const error = (body as { error?: { message?: string; code?: string; details?: unknown } } | null)?.error
     if (response.status === 401 && typeof window !== "undefined" && !window.location.pathname.startsWith("/sign-in")) {
+      // Outside React (no router here), and a full load clears the expired session's cached data.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign(`/sign-in?next=${encodeURIComponent(window.location.pathname + window.location.search)}`)
     }
     throw new ApiRequestError(error?.message ?? `Request failed (${response.status}).`, response.status, error?.code ?? "error", error?.details)

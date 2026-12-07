@@ -48,7 +48,7 @@ function OrdersList() {
 
   const columns = useMemo<DataColumn<Order>[]>(
     () => [
-      { id: "number", header: "Order", sortId: "number", hideable: false, className: "w-32", cell: (row) => <span className="font-mono text-xs font-medium">{row.number}</span> },
+      { id: "number", header: "Order", sortId: "number", hideable: false, className: "w-32 ps-4", cell: (row) => <span className="font-mono text-xs font-medium">{row.number}</span> },
       {
         id: "createdAt",
         header: "Placed",

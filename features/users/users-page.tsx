@@ -13,7 +13,7 @@ import { UsersTable } from "./users-table"
 
 const TABS = ["users", "roles"] as const
 
-export function UsersPage() {
+export function UsersPage({ lockedIds = [] }: { lockedIds?: string[] }) {
   const [tab, setTab] = useQueryState("tab", parseAsStringLiteral(TABS).withDefault("users"))
   const session = useSession()
 
@@ -38,7 +38,7 @@ export function UsersPage() {
           </TabsTrigger>
         </TabsList>
       </Tabs>
-      <NavRemount>{tab === "roles" ? <RolesMatrix /> : <UsersTable />}</NavRemount>
+      <NavRemount>{tab === "roles" ? <RolesMatrix /> : <UsersTable lockedIds={lockedIds} />}</NavRemount>
     </>
   )
 }

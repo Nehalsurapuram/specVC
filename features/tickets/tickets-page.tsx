@@ -52,7 +52,7 @@ function TicketsList() {
 
   const columns = useMemo<DataColumn<Ticket>[]>(
     () => [
-      { id: "number", header: "Ticket", sortId: "number", hideable: false, className: "w-28", cell: (row) => <span className="font-mono text-xs font-medium">{row.number}</span> },
+      { id: "number", header: "Ticket", sortId: "number", hideable: false, className: "w-28 ps-4", cell: (row) => <span className="font-mono text-xs font-medium">{row.number}</span> },
       {
         id: "subject",
         header: "Subject",

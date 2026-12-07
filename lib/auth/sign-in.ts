@@ -44,6 +44,9 @@ export async function checkPassword(db: Database, email: string, password: strin
   return user
 }
 
+/** The seeded accounts behind the one-click demo buttons. */
+export const DEMO_ACCOUNTS = { admin: "usr_admin", manager: "usr_manager", viewer: "usr_viewer" } as const
+
 /** Demo one-click sign-in (sign-in page buttons). On unless DEMO_LOGIN_ENABLED=false. */
 export function demoLoginEnabled() {
   return process.env.DEMO_LOGIN_ENABLED !== "false"
