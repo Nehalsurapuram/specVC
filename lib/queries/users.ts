@@ -14,7 +14,7 @@ const columns = {
   status: t.users.status,
   lastLoginAt: t.users.lastLoginAt,
   createdAt: t.users.createdAt,
-  workflows: sql<number>`(select count(*)::int from ${t.workflows} where ${t.workflows.userId} = ${t.users.id})`,
+  workflows: sql<number>`(select count(*)::int from "workflows" w where w."user_id" = "users"."id")`,
 }
 
 export type UserRecord = {

@@ -12,7 +12,7 @@ const PUBLIC_PAGES = new Set(["/", "/sign-in", "/forbidden"])
 
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl
-  if (PUBLIC_PAGES.has(pathname) || pathname.startsWith("/api/auth/")) return NextResponse.next()
+  if (PUBLIC_PAGES.has(pathname) || pathname.startsWith("/api/auth/") || pathname === "/api/health") return NextResponse.next()
 
   const userId = await verifySession(request.cookies.get(SESSION_COOKIE)?.value)
   if (userId) return NextResponse.next()

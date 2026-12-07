@@ -9,10 +9,12 @@ export const CUSTOMER_FILTERS = ["segment", "status", "tickets"] as const
 /** Tickets that still need work. */
 export const UNRESOLVED_TICKET_STATUSES = ["open", "in_progress", "waiting"] as const
 
-const openTickets = sql<number>`(select count(*)::int from ${t.supportTickets} where ${t.supportTickets.customerId} = ${t.customers.id} and ${t.supportTickets.status} in ('open','in_progress','waiting'))`
-const orderCount = sql<number>`(select count(*)::int from ${t.orders} where ${t.orders.customerId} = ${t.customers.id})`
-const lifetimeValue = sql<number>`(select coalesce(sum(${t.orders.totalCents}), 0)::int from ${t.orders} where ${t.orders.customerId} = ${t.customers.id} and ${t.orders.status} in ('processing','shipped','delivered'))`
-const lastOrderAt = sql<Date | null>`(select max(${t.orders.createdAt}) from ${t.orders} where ${t.orders.customerId} = ${t.customers.id})`
+// Correlated subqueries name their tables explicitly. Drizzle prints columns without the table name in a
+// single-table select list, so `${t.customers.id}` inside a subquery would bind to the inner table's id.
+const openTickets = sql<number>`(select count(*)::int from "support_tickets" st where st."customer_id" = "customers"."id" and st."status" in ('open','in_progress','waiting'))`
+const orderCount = sql<number>`(select count(*)::int from "orders" o where o."customer_id" = "customers"."id")`
+const lifetimeValue = sql<number>`(select coalesce(sum(o."total_cents"), 0)::int from "orders" o where o."customer_id" = "customers"."id" and o."status" in ('processing','shipped','delivered'))`
+const lastOrderAt = sql<Date | null>`(select max(o."created_at") from "orders" o where o."customer_id" = "customers"."id")`
 
 const columns = {
   id: t.customers.id,

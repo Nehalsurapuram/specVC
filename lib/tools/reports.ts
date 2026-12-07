@@ -94,7 +94,8 @@ export const exportCSV = defineTool({
     if (total === 0) throw new WorkflowError("precondition_failed", `No ${input.resource} match the export filters; nothing to download.`)
     const stamp = ctx.now.toISOString().slice(0, 10)
     const filename = `${input.resource}-${Object.values(input.params).join("-").replace(/[^A-Za-z0-9_-]+/g, "_").slice(0, 40) || "all"}-${stamp}.csv`.replace(/-+/g, "-")
-    const url = `/api/export/${input.resource}?${new URLSearchParams(params).toString()}`
+    // Spaces as %20, not "+": the download action only accepts percent-encoding (lib/app-actions/schema.ts).
+    const url = `/api/export/${input.resource}?${new URLSearchParams(params).toString().replaceAll("+", "%20")}`
     return {
       output: { url, filename, rowCount: Math.min(total, EXPORT_LIMIT), truncated: total > EXPORT_LIMIT },
       effects: { summary: `Prepared ${filename} with ${plural(Math.min(total, EXPORT_LIMIT), "row")}${total > EXPORT_LIMIT ? ` (first ${EXPORT_LIMIT} of ${total})` : ""}.`, actions: [{ type: "download", url, filename }] },

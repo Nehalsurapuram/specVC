@@ -5,9 +5,11 @@ import * as t from "@/lib/db/schema"
 
 import { allowed, countAll, dateBound, filterValues, likeTerm, offset, orderBy, pageOf, type ListResult, type ParsedListQuery } from "./common"
 
-const stepCount = sql<number>`(select count(*)::int from ${t.workflowSteps} where ${t.workflowSteps.workflowId} = ${t.workflows.id})`
-const completedSteps = sql<number>`(select count(*)::int from ${t.workflowSteps} where ${t.workflowSteps.workflowId} = ${t.workflows.id} and ${t.workflowSteps.status} = 'completed')`
-const retries = sql<number>`(select coalesce(sum(greatest(${t.workflowSteps.attempts} - 1, 0)), 0)::int from ${t.workflowSteps} where ${t.workflowSteps.workflowId} = ${t.workflows.id})`
+// Correlated subqueries name their tables explicitly. Drizzle prints columns without the table name in a
+// single-table select list, so `${t.customers.id}` inside a subquery would bind to the inner table's id.
+const stepCount = sql<number>`(select count(*)::int from "workflow_steps" ws where ws."workflow_id" = "workflows"."id")`
+const completedSteps = sql<number>`(select count(*)::int from "workflow_steps" ws where ws."workflow_id" = "workflows"."id" and ws."status" = 'completed')`
+const retries = sql<number>`(select coalesce(sum(greatest(ws."attempts" - 1, 0)), 0)::int from "workflow_steps" ws where ws."workflow_id" = "workflows"."id")`
 
 const columns = {
   id: t.workflows.id,

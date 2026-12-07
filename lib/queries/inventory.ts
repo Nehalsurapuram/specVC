@@ -11,8 +11,10 @@ export type StockState = (typeof STOCK_STATES)[number]
 
 const available = sql<number>`(${t.inventory.onHand} - ${t.inventory.reserved})`
 const stockState = sql<StockState>`case when ${t.inventory.onHand} - ${t.inventory.reserved} <= 0 then 'out' when ${t.inventory.onHand} - ${t.inventory.reserved} <= ${t.inventory.reorderPoint} then 'low' else 'ok' end`
-const openRestock = sql<number>`(select count(*)::int from ${t.tasks} where ${t.tasks.productId} = ${t.products.id} and ${t.tasks.type} = 'restock' and ${t.tasks.status} in ('open','in_progress'))`
-const sold30 = sql<number>`(select coalesce(sum(${t.orderItems.quantity}), 0)::int from ${t.orderItems} join ${t.orders} on ${t.orders.id} = ${t.orderItems.orderId} where ${t.orderItems.productId} = ${t.products.id} and ${t.orders.status} in ('processing','shipped','delivered') and ${t.orders.createdAt} > now() - interval '30 days')`
+// Correlated subqueries name their tables explicitly. Drizzle prints columns without the table name in a
+// single-table select list, so `${t.customers.id}` inside a subquery would bind to the inner table's id.
+const openRestock = sql<number>`(select count(*)::int from "tasks" tk where tk."product_id" = "products"."id" and tk."type" = 'restock' and tk."status" in ('open','in_progress'))`
+const sold30 = sql<number>`(select coalesce(sum(oi."quantity"), 0)::int from "order_items" oi join "orders" o on o."id" = oi."order_id" where oi."product_id" = "products"."id" and o."status" in ('processing','shipped','delivered') and o."created_at" > now() - interval '30 days')`
 
 const columns = {
   id: t.products.id,

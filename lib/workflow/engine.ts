@@ -5,12 +5,13 @@ import { and, asc, eq, inArray, lt, or } from "drizzle-orm"
 import { AppActionSchema, type AppAction } from "@/lib/app-actions/schema"
 import { writeAudit } from "@/lib/audit"
 import { loadActor } from "@/lib/auth/actor"
+import { logEvent } from "@/lib/observability/log"
 import type { Database } from "@/lib/db/client"
 import * as t from "@/lib/db/schema"
 import type { StepStatus, WorkflowStatus } from "@/lib/db/schema"
 import { newId } from "@/lib/queries/common"
 import { getTool } from "@/lib/tools/registry"
-import { requiredPermissions, type Actor, type AnyTool, type ToolContext } from "@/lib/tools/types"
+import { needsConfirmation, requiredPermissions, riskFor, type Actor, type AnyTool, type ToolContext } from "@/lib/tools/types"
 
 import { backoffDelay, classifyError, WorkflowError, type SerializedError } from "./errors"
 import type { WorkflowEvent } from "./events"
@@ -236,8 +237,18 @@ class Run {
       log: (message) => void this.log("info", "step.log", message, step),
     })
 
-    // 3. Explicit confirmation for sensitive steps, bound to this exact input.
-    if (step.requiresConfirmation) {
+    // 3. Explicit confirmation for sensitive steps, bound to this exact input. Decided again on the
+    // resolved input: a field planned as a {$ref} (e.g. a status taken from an earlier step) may only
+    // turn out to be destructive now, so the plan-time flag alone is not enough.
+    const confirmationNeeded = step.requiresConfirmation || needsConfirmation(tool, input)
+    if (confirmationNeeded && !step.requiresConfirmation) {
+      const riskLevel = riskFor(tool, input)
+      await this.db.update(t.workflowSteps).set({ requiresConfirmation: true, riskLevel }).where(eq(t.workflowSteps.id, step.id))
+      step.requiresConfirmation = true
+      step.riskLevel = riskLevel
+      await this.log("warn", "step.escalated", `${step.title}: the resolved input needs approval (risk ${riskLevel}).`, step)
+    }
+    if (confirmationNeeded) {
       const [confirmation] = await this.db.select().from(t.confirmations).where(eq(t.confirmations.stepId, step.id))
       const approved = confirmation?.status === "approved" && (confirmation.details as { inputHash?: string } | null)?.inputHash === inputHash
       if (!approved) {
@@ -397,6 +408,7 @@ class Run {
     const summary = `Stopped at "${step.title}": ${error.message}${rolledBack.length ? ` Rolled back: ${rolledBack.join(" ")}` : ""}`
     await this.setWorkflow("failed", { error: { ...error, stepKey: step.stepKey, rolledBack }, result: { summary, actions: this.actions.length }, actions: this.actions, completedAt: this.now(), durationMs: this.elapsed() })
     await writeAudit(this.db, { actor: this.actor, source: "intent", workflowId: this.workflow.id, action: "workflow.failed", status: "failure", permissionDecision: error.kind === "permission_denied" ? "denied" : "allowed", error, durationMs: this.elapsed() })
+    logEvent("warn", "workflow.failed", { workflowId: this.workflow.id, userId: this.actor.id, stepKey: step.stepKey, tool: step.tool, errorKind: error.kind, rolledBack: rolledBack.length, durationMs: this.elapsed() })
     this.emit({ type: "done", workflowId: this.workflow.id, status: "failed", summary })
     return "failed"
   }
@@ -409,6 +421,7 @@ class Run {
     const summary = summaries.join(" ") || "All steps completed."
     await this.setWorkflow("completed", { result: { summary, actions: this.actions.length }, actions: this.actions, error: null, completedAt: this.now(), durationMs: this.elapsed() })
     await writeAudit(this.db, { actor: this.actor, source: "intent", workflowId: this.workflow.id, action: "workflow.completed", status: "success", permissionDecision: "allowed", durationMs: this.elapsed() })
+    logEvent("info", "workflow.completed", { workflowId: this.workflow.id, userId: this.actor.id, steps: this.steps.length, retries: this.steps.reduce((sum, step) => sum + Math.max(0, step.attempts - 1), 0), durationMs: this.elapsed() })
     this.emit({ type: "done", workflowId: this.workflow.id, status: "completed", summary })
     return "completed"
   }
@@ -504,16 +517,22 @@ export async function decideConfirmation(db: Database, actor: Actor, workflowId:
   })
   if (expired) throw new WorkflowError("precondition_failed", "The approval window expired. Run the workflow again.")
 
+  // Only a workflow that is still waiting moves on: a cancel that landed in between wins.
+  const [moved] = await db
+    .update(t.workflows)
+    .set(decision === "approved" ? { status: "planned", updatedAt: now } : { status: "cancelled", completedAt: now, updatedAt: now, result: { summary: `Rejected by ${actor.name}; no changes were made.` } })
+    .where(and(eq(t.workflows.id, workflowId), eq(t.workflows.status, "awaiting_approval"), eq(t.workflows.cancelRequested, false)))
+    .returning({ id: t.workflows.id })
+  if (!moved) throw new WorkflowError("conflict", "The workflow was cancelled before the decision was applied.")
+
   if (decision === "approved") {
     if (step) await db.update(t.workflowSteps).set({ status: "pending" }).where(eq(t.workflowSteps.id, step.id))
-    await db.update(t.workflows).set({ status: "planned", updatedAt: now }).where(eq(t.workflows.id, workflowId))
     await db.insert(t.executionLogs).values({ workflowId, stepId: step?.id ?? null, level: "info", event: "confirmation.approved", message: `Approved by ${actor.name}.` })
     return { status: "planned" as const }
   }
   // Rejection: the step and everything after it is skipped; nothing is changed.
   if (step) await db.update(t.workflowSteps).set({ status: "skipped", error: { kind: "cancelled", message: "Rejected by the user.", retryable: false } }).where(eq(t.workflowSteps.id, step.id))
   await db.update(t.workflowSteps).set({ status: "skipped" }).where(and(eq(t.workflowSteps.workflowId, workflowId), inArray(t.workflowSteps.status, ["pending", "awaiting_approval"])))
-  await db.update(t.workflows).set({ status: "cancelled", completedAt: now, updatedAt: now, result: { summary: `Rejected by ${actor.name}; no changes were made.` } }).where(eq(t.workflows.id, workflowId))
   await db.insert(t.executionLogs).values({ workflowId, stepId: step?.id ?? null, level: "warn", event: "confirmation.rejected", message: `Rejected by ${actor.name}. No changes were made.` })
   return { status: "cancelled" as const }
 }
@@ -523,13 +542,18 @@ export async function cancelWorkflow(db: Database, actor: Actor, workflowId: str
   const workflow = await loadOwned(db, actor, workflowId)
   if (!["planned", "running", "awaiting_approval"].includes(workflow.status)) throw new WorkflowError("conflict", `A ${workflow.status.replaceAll("_", " ")} workflow cannot be cancelled.`)
   await db.update(t.workflows).set({ cancelRequested: true, updatedAt: now }).where(eq(t.workflows.id, workflowId))
-  if (workflow.status !== "running") {
+  // Stop at once only if nothing claimed the run in the meantime; a running engine sees the flag before its next step.
+  const [stopped] = await db
+    .update(t.workflows)
+    .set({ status: "cancelled", completedAt: now, result: { summary: "Cancelled by the user." } })
+    .where(and(eq(t.workflows.id, workflowId), inArray(t.workflows.status, ["planned", "awaiting_approval"])))
+    .returning({ id: t.workflows.id })
+  if (stopped) {
     await db.update(t.workflowSteps).set({ status: "cancelled" }).where(and(eq(t.workflowSteps.workflowId, workflowId), inArray(t.workflowSteps.status, ["pending", "awaiting_approval"])))
     await db.update(t.confirmations).set({ status: "expired" }).where(and(eq(t.confirmations.workflowId, workflowId), eq(t.confirmations.status, "pending")))
-    await db.update(t.workflows).set({ status: "cancelled", completedAt: now, result: { summary: "Cancelled by the user." } }).where(eq(t.workflows.id, workflowId))
     await writeAudit(db, { actor, source: "intent", workflowId, action: "workflow.cancelled", status: "cancelled", permissionDecision: "allowed" })
   }
-  return { status: workflow.status === "running" ? ("running" as const) : ("cancelled" as const) }
+  return { status: stopped ? ("cancelled" as const) : ("running" as const) }
 }
 
 /**
@@ -543,12 +567,20 @@ export async function retryWorkflow(db: Database, actor: Actor, workflowId: stri
   const steps = await db.select().from(t.workflowSteps).where(eq(t.workflowSteps.workflowId, workflowId))
   if (steps.some((step) => step.status === "rolled_back")) throw new WorkflowError("precondition_failed", "Completed changes were rolled back. Run the command again to re-plan it.")
   if (steps.some((step) => step.permissionDecision === "denied")) throw new WorkflowError("permission_denied", "A step was denied by permissions; retrying would be denied again.")
-  await db
-    .update(t.workflowSteps)
-    .set({ status: "pending", attempts: 0, error: null, completedAt: null, durationMs: null })
-    .where(and(eq(t.workflowSteps.workflowId, workflowId), inArray(t.workflowSteps.status, ["failed", "skipped", "cancelled"])))
+  // Claim the transition first, so a rollback racing this retry cannot both proceed.
   // A retry is a real retry: the demonstration failure is not injected again.
-  await db.update(t.workflows).set({ status: "planned", error: null, cancelRequested: false, simulateFailure: false, completedAt: null, updatedAt: now }).where(eq(t.workflows.id, workflowId))
+  const [claimed] = await db
+    .update(t.workflows)
+    .set({ status: "planned", error: null, cancelRequested: false, simulateFailure: false, completedAt: null, updatedAt: now })
+    .where(and(eq(t.workflows.id, workflowId), eq(t.workflows.status, "failed")))
+    .returning({ id: t.workflows.id })
+  if (!claimed) throw new WorkflowError("conflict", "The workflow changed while retrying; reload it.")
+  const reset = steps.filter((step) => ["failed", "skipped", "cancelled"].includes(step.status)).map((step) => step.id)
+  if (reset.length) {
+    await db.update(t.workflowSteps).set({ status: "pending", attempts: 0, error: null, completedAt: null, durationMs: null }).where(inArray(t.workflowSteps.id, reset))
+    // An approval covers one attempt at a sensitive step: after a failure the user approves again.
+    await db.update(t.confirmations).set({ status: "expired" }).where(and(inArray(t.confirmations.stepId, reset), eq(t.confirmations.status, "approved")))
+  }
   await writeAudit(db, { actor, source: "intent", workflowId, action: "workflow.retry_requested", status: "pending", permissionDecision: "allowed" })
   return { status: "planned" as const }
 }
@@ -566,9 +598,16 @@ export async function rollbackWorkflow(db: Database, actor: Actor, workflowId: s
     const missing = requiredPermissions(tool, step.input).filter((permission) => !fresh.permissions.has(permission))
     if (missing.length) throw new WorkflowError("permission_denied", `Rolling back needs ${missing.join(", ")}.`, { missing })
   }
+  // Claim before undoing anything: of two rollbacks (or a rollback and a retry) only one proceeds.
+  const [claimed] = await db
+    .update(t.workflows)
+    .set({ status: "rolled_back", updatedAt: new Date() })
+    .where(and(eq(t.workflows.id, workflowId), eq(t.workflows.status, workflow.status)))
+    .returning({ id: t.workflows.id })
+  if (!claimed) throw new WorkflowError("conflict", "The workflow changed while rolling back; reload it.")
   const run = new Run(db, fresh, workflow, steps, emit, new AbortController().signal, {})
   const notes = await run.compensateCompleted("Rollback requested by the user.")
-  await db.update(t.workflows).set({ status: "rolled_back", updatedAt: new Date(), result: { summary: `Rolled back: ${notes.join(" ")}` } }).where(eq(t.workflows.id, workflowId))
+  await db.update(t.workflows).set({ updatedAt: new Date(), result: { summary: `Rolled back: ${notes.join(" ")}` } }).where(eq(t.workflows.id, workflowId))
   await writeAudit(db, { actor: fresh, source: "intent", workflowId, action: "workflow.rolled_back", status: "success", permissionDecision: "allowed", params: { steps: writes.map((step) => step.stepKey) } })
   return { status: "rolled_back" as const, notes }
 }

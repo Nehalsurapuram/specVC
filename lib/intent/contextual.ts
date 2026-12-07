@@ -6,7 +6,7 @@ import { normalizeCommand } from "@/lib/security/injection"
 import { WorkflowError } from "@/lib/workflow/errors"
 
 import { recordsFromOutputs, resolveFollowUp, type FollowUpContext } from "./follow-up"
-import { interpret, type InterpretResult } from "./interpret"
+import { interpret, type InterpretOptions, type InterpretResult } from "./interpret"
 import { clarification } from "./rules"
 
 /**
@@ -15,7 +15,7 @@ import { clarification } from "./rules"
  * if it belongs to the user: a client can point at a workflow id, never
  * supply the context itself.
  */
-export async function interpretInContext(db: Database, userId: string, command: string, contextWorkflowId: string | null | undefined, signal?: AbortSignal): Promise<InterpretResult> {
+export async function interpretInContext(db: Database, userId: string, command: string, contextWorkflowId: string | null | undefined, signal?: AbortSignal, options: InterpretOptions = {}): Promise<InterpretResult> {
   const context = contextWorkflowId ? await loadContext(db, userId, contextWorkflowId) : null
   const typed = normalizeCommand(command)
   const followUp = context && typed ? resolveFollowUp(typed, context) : null
@@ -24,11 +24,11 @@ export async function interpretInContext(db: Database, userId: string, command: 
     return { command: typed, intent: clarification(typed, followUp.question), proposedPlan: [], interpreter: "rules", fallbackReason: null, injection: null }
   }
   if (followUp?.kind === "resolved") {
-    const interpreted = await interpret(followUp.command, signal)
+    const interpreted = await interpret(followUp.command, signal, options)
     // Keep what the user typed as the command; the rewrite is stored and shown alongside it.
     return { ...interpreted, command: typed, followUp: { fromWorkflowId: context!.workflowId, resolvedCommand: followUp.command, note: followUp.note } }
   }
-  return interpret(command, signal)
+  return interpret(command, signal, options)
 }
 
 export async function loadContext(db: Database, userId: string, workflowId: string): Promise<FollowUpContext> {

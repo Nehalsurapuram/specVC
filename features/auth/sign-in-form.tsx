@@ -5,6 +5,7 @@ import { useState } from "react"
 
 import { Spinner } from "@/components/ui/spinner"
 import { BRAND } from "@/config/brand"
+import { safeNext } from "@/lib/auth/safe-next"
 import { postJson } from "@/lib/client/fetch"
 
 import { AuthHeader } from "./auth-shell"
@@ -20,10 +21,6 @@ const DEMO_ROLES: { role: DemoRole; label: string; description: string; icon: ty
   { role: "viewer", label: "Viewer", description: "Read-only; changes are refused", icon: EyeIcon },
 ]
 
-/** Only same-site paths are followed after sign-in, never another origin. */
-function safeNext(next: string | undefined): string {
-  return next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : "/overview"
-}
 
 export function SignInForm({ next, demoEnabled }: { next?: string; demoEnabled: boolean }) {
   const [email, setEmail] = useState("")

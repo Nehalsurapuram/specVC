@@ -41,8 +41,10 @@ function env(name: string): string | undefined {
   return value ? value : undefined
 }
 
+export type ConfiguredModel = ModelConfig & { model: LanguageModel }
+
 /** The configured model, or null when AI_PROVIDER is "none"/unset or its key is missing. */
-export function modelConfig(): (ModelConfig & { model: LanguageModel }) | null {
+export function modelConfig(): ConfiguredModel | null {
   const provider = (env("AI_PROVIDER") ?? "none").toLowerCase()
   const modelId = (id: ProviderId) => env("AI_MODEL") ?? DEFAULT_MODELS[id]
   switch (provider) {
@@ -120,8 +122,8 @@ export class InterpreterUnavailable extends Error {}
  * Asks the configured model for an interpretation. Throws on timeout, provider
  * errors or output that fails the schema; the caller falls back to rules.
  */
-export async function interpretWithModel(command: string, signal?: AbortSignal): Promise<{ interpretation: Interpretation; label: string }> {
-  const config = modelConfig()
+export async function interpretWithModel(command: string, signal?: AbortSignal, configured?: ConfiguredModel | null): Promise<{ interpretation: Interpretation; label: string }> {
+  const config = configured === undefined ? modelConfig() : configured
   if (!config) throw new InterpreterUnavailable("No model is configured.")
   const timeoutMs = Number(env("AI_TIMEOUT_MS") ?? 20_000)
   const timeout = AbortSignal.timeout(Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : 20_000)

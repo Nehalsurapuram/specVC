@@ -8,7 +8,8 @@ import { z } from "zod"
  * total, page, pageSize and pageCount out. Parsed with Zod, because it comes
  * from the address bar or from a model.
  */
-const FilterValue = z.union([z.string().max(120), z.array(z.string().max(120)).max(50)])
+// Up to 200 values: tools pass id lists of that size (selected rows, customer ids from a ticket search).
+const FilterValue = z.union([z.string().max(120), z.array(z.string().max(120)).max(200)])
 
 export const ListQuerySchema = z.object({
   page: z.coerce.number().int().min(1).max(10_000).default(1),
