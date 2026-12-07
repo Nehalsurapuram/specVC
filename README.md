@@ -114,6 +114,7 @@ Everything is optional for local use. See [.env.example](./.env.example).
 - **AI provider**: `AI_PROVIDER=none` (default) uses the built-in rule interpreter. Set `anthropic`, `openai`, `google`, `groq` or `openai-compatible` (Ollama, LM Studio, OpenRouter) with the matching key; `AI_MODEL` overrides the default model. If the call fails or times out (`AI_TIMEOUT_MS`), the rule interpreter is used and the Studio says so.
 - **Database**: leave `DATABASE_URL` empty for the embedded database. For production use Neon (free tier) or any PostgreSQL.
 - **Auth**: set `AUTH_SECRET` (32+ characters) in production. `DEMO_LOGIN_ENABLED=false` hides the one-click demo buttons.
+- **Sign in with Google** (optional): set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` and the sign-in page shows **Continue with Google** (OpenID Connect with PKCE; the ID token's signature, issuer, audience, nonce and verified email are checked on the server). Existing users keep their role; new addresses become Viewers, or are refused with `GOOGLE_NEW_USER_ROLE=none`. Setup: [docs/deploying.md](./docs/deploying.md#sign-in-with-google-optional).
 
 ## Deploying to Vercel
 
@@ -164,6 +165,7 @@ npm run lint
 | `concurrency.test.ts` | Double run, double approval, approve vs reject, approve vs cancel, double rollback, rollback vs retry, parallel workflows across roles |
 | `queries.test.ts` | Aggregate counts in list queries |
 | `users-and-limits.test.ts` | The shared rate limiter (concurrent hits counted once, windows, hashed keys), the last-administrator race, demo-account protection |
+| `google-sign-in.test.ts` | Google sign-in: PKCE and state, ID token signature/issuer/audience/nonce/verified-email checks, forged and replayed answers refused, account matching, Viewer sign-up once under concurrency, disabled and unknown accounts |
 
 `npm run a11y` (with the app running) checks every screen in light and dark themes with axe-core against WCAG 2.2 A/AA rules and exits non-zero on any violation. `npm run benchmark` is described above. `npm run demo-check` runs the five demonstration scenarios against a running app (`DEMO_BASE`, default `http://localhost:3000`) and verifies each effect.
 
