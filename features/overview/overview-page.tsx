@@ -4,20 +4,21 @@ import { BotIcon, CheckCircle2Icon, CheckIcon, CreditCardIcon, DownloadIcon, His
 import Link from "next/link"
 import { useState, useSyncExternalStore } from "react"
 
-import { HourBars, PillBars } from "@/components/chronicle/charts"
+import { HourBars } from "@/components/chronicle/charts"
 import { Heatmap } from "@/components/chronicle/heatmap"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { SUGGESTED_OBJECTIVES, WORKFLOW_STATUS } from "@/features/intent/status"
 import { downloadCsv } from "@/kit/data/csv"
 import { change, formatMoney, formatNumber, formatPercent } from "@/kit/data/format"
-import { PageHeader } from "@/kit/ui-patterns/page-header"
 import { Segmented } from "@/kit/ui-patterns/segmented"
 import { StatusBadge } from "@/kit/ui-patterns/status-badge"
 import { PeriodHeader, Widget, WidgetHeader, WidgetValue } from "@/kit/widgets/widget"
 import type { WorkflowStatus } from "@/lib/db/schema"
 import { formatDurationMs } from "@/lib/metrics/format"
-import { HEATMAP_DAYS, HEATMAP_HOURS, type DashboardData } from "@/lib/queries/dashboard"
+import { RoverStage } from "@/features/landing-3d/rover-stage"
+import { KpiStrip, LatestTransactionsWidget, MiniArea, MonthlyRevenueArea, RecognisedRevenueWidget, RevenueByChannelWidget } from "@/features/overview/revenue-pulse"
+import { HEATMAP_DAYS, HEATMAP_HOURS, type DashboardData, type LatestTransaction } from "@/lib/queries/dashboard"
 import { cn } from "@/lib/utils"
 
 const RANGES: { value: DashboardData["range"]; label: string }[] = [
@@ -141,10 +142,10 @@ function RevenueWidget({ data }: { data: DashboardData }) {
           ]}
         />
       </div>
-      {/* Both views share one fixed height, so switching never moves the page. */}
-      <div className="h-64 px-(--card-spacing)">
+      {/* Both views share one minimum height and fill the card, so switching never moves the page. */}
+      <div className="min-h-64 flex-1 px-(--card-spacing)">
         {view === "trend" ? (
-          <PillBars data={history.map((row) => ({ label: monthLabel(row.month), title: monthLabel(row.month, true), value: row.cents }))} highlight="last" format={money} className="h-full" barSize={28} />
+          <MonthlyRevenueArea data={history.map((row) => ({ label: monthLabel(row.month), title: monthLabel(row.month, true), value: row.cents }))} format={money} />
         ) : revenue.channels.length === 0 ? (
           <p className="flex h-full items-center justify-center text-sm text-muted-foreground">No revenue recorded this month yet.</p>
         ) : (
@@ -265,7 +266,7 @@ function TicketsWidget({ data }: { data: DashboardData }) {
     <Widget>
       <WidgetHeader title="New tickets per week" icon={LifeBuoyIcon} />
       <WidgetValue value={formatNumber(tickets.thisWeek)} delta={change(tickets.thisWeek, tickets.lastWeek)} invert caption={`${formatNumber(tickets.open)} open now, ${formatNumber(tickets.urgent)} urgent, ${formatNumber(tickets.high)} high`} />
-      <PillBars data={tickets.weekly} highlight="last" format={(value) => `${value} new`} className="h-32 px-(--card-spacing)" barSize={12} />
+      <MiniArea data={tickets.weekly} format={(value) => `${value} new`} className="h-32 px-(--card-spacing)" />
     </Widget>
   )
 }
@@ -275,7 +276,7 @@ function OrdersWeekWidget({ data }: { data: DashboardData }) {
     <Widget>
       <WidgetHeader title="New orders, last 7 days" icon={ShoppingCartIcon} />
       <WidgetValue value={formatNumber(data.ordersLast7)} delta={change(data.ordersLast7, data.ordersPrior7)} caption={`vs ${formatNumber(data.ordersPrior7)} the 7 days before`} />
-      <PillBars
+      <MiniArea
         data={data.ordersDaily.map((day) => {
           const date = new Date(`${day.day}T12:00:00Z`)
           return {
@@ -284,10 +285,8 @@ function OrdersWeekWidget({ data }: { data: DashboardData }) {
             value: day.value,
           }
         })}
-        highlight="last"
         format={(value) => `${value} orders`}
         className="h-32 px-(--card-spacing)"
-        barSize={18}
       />
     </Widget>
   )
@@ -328,15 +327,13 @@ function WorkflowsWidget({ data, access }: { data: DashboardData; access: Overvi
         </div>
       ) : (
         <>
-          <PillBars
+          <MiniArea
             data={w.daily.map((day) => {
               const date = new Date(`${day.day}T12:00:00Z`)
               return { label: date.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" }), title: date.toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "short", timeZone: "UTC" }), value: day.value }
             })}
-            highlight="last"
             format={(value) => `${value} runs`}
             className="h-20 px-(--card-spacing)"
-            barSize={14}
           />
           <dl className="grid grid-cols-3 gap-2 px-(--card-spacing) text-xs">
             <div className="flex flex-col gap-0.5">
@@ -550,7 +547,7 @@ function QuickCommandsWidget() {
 // Page
 // ---------------------------------------------------------------------------
 
-export function OverviewPage({ data, access }: { data: DashboardData; access: OverviewAccess }) {
+export function OverviewPage({ data, access, transactions }: { data: DashboardData; access: OverviewAccess; transactions: LatestTransaction[] }) {
   const greeting = useGreeting()
   const today = new Date(data.now).toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
 
@@ -575,31 +572,78 @@ export function OverviewPage({ data, access }: { data: DashboardData; access: Ov
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        className="sm:flex-col sm:items-start lg:flex-row lg:items-end"
-        title={`${greeting}, ${access.firstName}`}
-        description={
-          <>
-            {today} · <span className="font-mono tabular-nums">{formatNumber(data.header.ordersToday)}</span> orders today,{" "}
+      <section
+        aria-labelledby="overview-title"
+        className="relative isolate grid overflow-hidden rounded-[1.375rem] border border-highlight-foreground/10 bg-[radial-gradient(ellipse_at_82%_40%,color-mix(in_oklab,var(--highlight)_55%,white)_0%,var(--highlight)_40%,color-mix(in_oklab,var(--highlight)_86%,black)_100%)] text-highlight-foreground shadow-(--surface-shadow-raised) lg:grid-cols-[1.05fr_1fr]"
+      >
+        <div className="relative z-10 flex flex-col justify-center gap-3 p-6 sm:p-7">
+          <p className="flex items-center gap-2 text-[0.6875rem] font-bold tracking-[0.16em] text-highlight-foreground/70 uppercase">
+            <span aria-hidden>✳</span> Mission control · {today}
+          </p>
+          <h1 id="overview-title" className="font-heading text-4xl leading-[0.95] font-black tracking-tighter text-balance sm:text-5xl">
+            {greeting},
+            <br />
+            <em>{access.firstName}.</em>
+          </h1>
+          <p className="max-w-md text-sm text-highlight-foreground/80">
+            <span className="font-mono tabular-nums">{formatNumber(data.header.ordersToday)}</span> orders today,{" "}
             <span className="font-mono tabular-nums">{formatNumber(data.header.openTickets)}</span> open tickets across{" "}
-            <span className="font-mono tabular-nums">{formatNumber(data.header.activeCustomers)}</span> active customers
-          </>
-        }
-        actions={
-          <>
-            <Button variant="outline" onClick={exportReport}>
-              <DownloadIcon data-icon="inline-start" />
-              Download report
-            </Button>
+            <span className="font-mono tabular-nums">{formatNumber(data.header.activeCustomers)}</span> active customers. Your next action is one intent away.
+          </p>
+          <div className="mt-1 flex flex-wrap gap-2">
             {access.runWorkflows && (
-              <Link href="/studio" className={buttonVariants()}>
+              <Link
+                href="/studio"
+                className={cn(
+                  buttonVariants(),
+                  "bg-highlight-foreground text-highlight shadow-[0_4px_0_color-mix(in_oklab,var(--highlight-foreground)_45%,var(--highlight))] transition-transform hover:-translate-y-0.5 hover:bg-highlight-foreground/90 active:translate-y-0.5 active:shadow-none"
+                )}
+              >
                 <SparklesIcon data-icon="inline-start" />
                 Open Intent Studio
               </Link>
             )}
-          </>
-        }
-      />
+            <Button
+              variant="outline"
+              className="border-highlight-foreground/40 bg-transparent text-highlight-foreground hover:bg-highlight-foreground/10 hover:text-highlight-foreground dark:bg-transparent dark:hover:bg-highlight-foreground/10"
+              onClick={exportReport}
+            >
+              <DownloadIcon data-icon="inline-start" />
+              Download report
+            </Button>
+          </div>
+        </div>
+        <div className="relative isolate min-h-60 lg:min-h-64">
+          <span
+            aria-hidden
+            className="pointer-events-none absolute top-[4%] left-[8%] -z-10 -rotate-11 text-[clamp(6rem,13vw,13rem)] leading-[0.9] font-black tracking-tighter text-highlight-foreground/8 italic select-none"
+          >
+            GO!
+          </span>
+          <span aria-hidden className="pointer-events-none absolute top-4 right-4 font-mono text-[0.625rem] tracking-widest text-highlight-foreground/55">
+            WI–01 / INTERACTIVE MODEL
+          </span>
+          <RoverStage
+            className="absolute inset-0"
+            canvasClassName="size-full cursor-grab touch-pan-y outline-none focus-visible:rounded-2xl focus-visible:outline-2 focus-visible:-outline-offset-8 focus-visible:outline-highlight-foreground/60 focus-visible:outline-dashed active:cursor-grabbing"
+            fallbackClassName="grid size-full place-items-center text-7xl font-black italic"
+          />
+          <span
+            aria-hidden
+            className="pointer-events-none absolute right-4 bottom-4 rounded-full border border-highlight-foreground/15 bg-highlight-foreground/8 px-2.5 py-1 text-[0.625rem] font-bold tracking-wider"
+          >
+            ↔ DRAG TO ROTATE
+          </span>
+        </div>
+      </section>
+      <KpiStrip data={data} />
+      <div className="grid gap-4 xl:grid-cols-3">
+        <RecognisedRevenueWidget data={data} />
+        <div className="grid content-start gap-4 lg:grid-cols-2 xl:grid-cols-1">
+          <RevenueByChannelWidget data={data} />
+          {access.transactions && <LatestTransactionsWidget transactions={transactions} now={data.now} />}
+        </div>
+      </div>
       <div className="grid gap-4 xl:grid-cols-3">
         <RevenueWidget data={data} />
         <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-1">

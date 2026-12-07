@@ -116,10 +116,8 @@ export function AppShell({ config, badges, actions, aside, home: homeTitle, chil
                 </nav>
               </SheetContent>
             </Sheet>
-            <Link href="/overview" className="flex items-center gap-2 font-medium">
-              <span className="flex size-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
-                <Brand className="size-4" />
-              </span>
+            <Link href="/overview" className="flex items-center gap-2 font-extrabold tracking-tight">
+              <Brand className="size-7" />
               <span className="sr-only sm:not-sr-only">{config.brand.name}</span>
             </Link>
             <TopNav groups={config.nav} />

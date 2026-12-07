@@ -104,21 +104,21 @@
   gap: 18px;
 }
 .id-logo {
-  font-family: var(--display);
-  font-size: 41px;
-  font-style: italic;
-  letter-spacing: -5px;
-  line-height: 1;
-  color: var(--cream) !important;
-  text-shadow: 2px 3px var(--ink);
-  transform: rotate(-9deg);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  color: var(--ink) !important;
+}
+.id-logo-mark {
+  width: 46px;
+  height: 46px;
   transition: transform 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
-.id-logo:hover {
-  transform: rotate(-9deg) scale(1.12);
-}
-.id-logo span {
-  font-size: 0.83em;
+.id-logo:hover .id-logo-mark {
+  transform: rotate(-6deg) scale(1.12);
 }
 .id-nav nav {
   display: flex;
@@ -924,7 +924,11 @@
     display: none;
   }
   .id-logo {
-    font-size: 34px;
+    font-size: 18px;
+  }
+  .id-logo-mark {
+    width: 38px;
+    height: 38px;
   }
   .id-nav-cta {
     padding: 9px 12px;

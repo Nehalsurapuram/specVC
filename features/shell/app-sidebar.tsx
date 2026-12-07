@@ -38,11 +38,10 @@ export function AppSidebar({ config, badges }: { config: ShellConfig; badges: Re
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" render={<Link href="/overview" onClick={() => setOpenMobile(false)} />}>
-              <span className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <Brand className="size-4" />
-              </span>
+              {/* Important: the menu button shrinks every svg inside it to icon size. */}
+              <Brand className="size-8!" />
               <span className="grid flex-1 text-start text-sm leading-tight">
-                <span className="truncate font-medium">{config.brand.name}</span>
+                <span className="truncate font-extrabold tracking-tight">{config.brand.name}</span>
                 <span className="truncate text-xs text-muted-foreground">Intent operations</span>
               </span>
             </SidebarMenuButton>

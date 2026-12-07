@@ -7,7 +7,7 @@ import { ShadcnStoreMark } from "./shadcnstore-mark"
 export function BrandLogo({ className, markClassName }: { className?: string; markClassName?: string }) {
   const Mark = BRAND.mark
   return (
-    <span className={cn("inline-flex items-center gap-2 font-semibold tracking-tight", className)}>
+    <span className={cn("inline-flex items-center gap-2 font-extrabold tracking-tight", className)}>
       <Mark className={cn("size-6", markClassName)} />
       {BRAND.name}
     </span>

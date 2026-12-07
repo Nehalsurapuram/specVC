@@ -1,58 +1,72 @@
-import { CheckIcon } from "lucide-react"
 import Link from "next/link"
 
-import { BrandLogo } from "@/components/chronicle/brand-logo"
+import { WebIntentGlyph } from "@/components/chronicle/logo"
+import { RoverStage } from "@/features/landing-3d/rover-stage"
 
-const POINTS = [
-  "Describe the outcome; the plan is built from registered, validated tools",
-  "Every action is permission-checked on the server and written to the audit trail",
-  "Risky changes wait for your approval, and failures are retried or rolled back",
-]
+import "./sign-in.css"
 
-/** The sign-in frame: a quiet slate panel beside the form on wide screens, the form alone on small ones. */
+/**
+ * The sign-in frame, matching the 3D landing page: the yellow rover hero on the
+ * left (on top on small screens), the cream sign-in panel beside it. Styling
+ * only: authentication lives in SignInForm and /api/auth.
+ */
 export function AuthShell({ children, note }: { children: React.ReactNode; note?: React.ReactNode }) {
   return (
-    <div className="grid min-h-svh bg-background lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-      <aside className="relative isolate hidden flex-col justify-between overflow-hidden bg-(--auth-panel) p-10 text-(--auth-panel-foreground) lg:flex">
-        <div
-          aria-hidden
-          className="absolute inset-0 -z-10 [background-image:radial-gradient(var(--auth-panel-foreground)_1px,transparent_1px)] [background-size:22px_22px] opacity-15 [mask-image:radial-gradient(ellipse_70%_60%_at_30%_60%,black,transparent)]"
-        />
-        <Link href="/" className="w-fit">
-          <BrandLogo />
-        </Link>
-        <div className="mt-auto flex max-w-md flex-col gap-6 pb-10">
-          <p className="text-3xl leading-tight font-semibold tracking-tight text-balance">Stop navigating. Start accomplishing.</p>
-          <ul className="flex flex-col gap-3 text-sm opacity-80">
-            {POINTS.map((point) => (
-              <li key={point} className="flex gap-3">
-                <CheckIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
-                {point}
-              </li>
-            ))}
-          </ul>
+    <div className="wi-auth">
+      <section className="wi-hero" aria-label="WebIntentOS introduction">
+        <header className="wi-brand">
+          <Link href="/" aria-label="WebIntentOS home">
+            <WebIntentGlyph className="wi-logo" />
+            WebIntentOS
+          </Link>
+          <Link className="wi-back" href="/">
+            ← BACK HOME
+          </Link>
+        </header>
+        <div className="wi-hero-word" aria-hidden>
+          <p>THE WEB, IN MOTION.</p>
+          <strong>LET’S GO!</strong>
         </div>
-        <p className="text-xs opacity-60">All business data in this workspace is synthetic. No real payments are made.</p>
-      </aside>
+        <RoverStage className="wi-stage" canvasClassName="wi-rover" fallbackClassName="wi-rover-fallback" />
+        <div className="wi-hero-bottom">
+          <h2>
+            Stop navigating.
+            <br />
+            Start accomplishing.
+          </h2>
+          <p>Describe the outcome. Every action is permission-checked on the server, and sensitive changes wait for your approval.</p>
+          <div className="wi-meta">
+            <span>01 / THE STARTING LINE</span>
+            <span>↔ DRAG TO EXPLORE</span>
+          </div>
+        </div>
+      </section>
 
-      <main className="flex flex-col px-4 py-8 sm:px-8">
-        <Link href="/" className="w-fit lg:hidden">
-          <BrandLogo />
-        </Link>
-        <div className="flex flex-1 items-center justify-center py-10">
-          <div className="w-full max-w-sm">{children}</div>
+      <main className="wi-auth-panel">
+        <div className="wi-auth-top">
+          <span>02 / ACCESS YOUR WORKSPACE</span>
+          <span>
+            <i /> READY TO GO
+          </span>
         </div>
-        {note && <div className="text-center text-xs text-muted-foreground">{note}</div>}
+        <div className="wi-auth-inner">
+          {children}
+          <p className="wi-auth-note">{note ?? "All business data in this workspace is synthetic. No real payments are made."}</p>
+        </div>
+        <footer className="wi-auth-footer">
+          <span>WEBINTENTOS ©</span>
+          <span>INTENT → ACTION</span>
+        </footer>
       </main>
     </div>
   )
 }
 
-export function AuthHeader({ title, description }: { title: string; description: React.ReactNode }) {
+export function AuthHeader({ title, description }: { title: React.ReactNode; description: React.ReactNode }) {
   return (
-    <div className="mb-8 flex flex-col gap-2">
-      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-      <p className="text-sm text-muted-foreground">{description}</p>
-    </div>
+    <>
+      <h1 className="wi-auth-title">{title}</h1>
+      <p className="wi-auth-intro">{description}</p>
+    </>
   )
 }

@@ -1,4 +1,4 @@
-import { and, asc, count, eq, gte, inArray, lt, sql } from "drizzle-orm"
+import { and, asc, count, desc, eq, gte, inArray, lt, sql } from "drizzle-orm"
 
 import type { Database } from "@/lib/db/client"
 import * as t from "@/lib/db/schema"
@@ -52,6 +52,8 @@ export interface DashboardData {
     history: { month: string; cents: number }[]
     channels: { channel: string; orders: number; cents: number; share: number }[]
   }
+  /** Revenue per UTC day for the last 30 complete days (today, still running, is left out), each with the day 30 days earlier. */
+  revenueDaily: { day: string; cents: number; previousCents: number }[]
   ordersByHour: { label: string; current: number; previous: number }[]
   payments: {
     rate: number | null
@@ -104,6 +106,7 @@ export async function dashboardData(db: Database, range: OverviewRange, now: Dat
     metrics,
     runsDaily,
     recent,
+    revenueDays,
   ] = await Promise.all([
     revenueBetween(db, thisMonth, now),
     revenueBetween(db, lastMonth, new Date(lastMonth.getTime() + elapsed)),
@@ -182,6 +185,11 @@ export async function dashboardData(db: Database, range: OverviewRange, now: Dat
       .groupBy(sql`1`)
       .orderBy(asc(sql`1`)),
     recentRuns(db, scopeUserId, 5),
+    db
+      .select({ day: sql<string>`to_char(${t.orders.createdAt} at time zone 'UTC', 'YYYY-MM-DD')`, cents: sql<number>`sum(${t.orders.totalCents})::float` })
+      .from(t.orders)
+      .where(and(revenueOrder, gte(t.orders.createdAt, new Date(today.getTime() - 60 * DAY)), lt(t.orders.createdAt, today)))
+      .groupBy(sql`1`),
   ])
 
   // Revenue history: every month from the first one shown, zero when there were no orders.
@@ -227,6 +235,12 @@ export async function dashboardData(db: Database, range: OverviewRange, now: Dat
   const heatTotal = values.flat().reduce((sum, value) => sum + value, 0)
   const weekday = values.slice(0, 5).flat().reduce((sum, value) => sum + value, 0)
 
+  const revenueDayMap = new Map(revenueDays.map((row) => [row.day, row.cents]))
+  const revenueDaily = Array.from({ length: 30 }, (_, index) => {
+    const at = new Date(today.getTime() - (30 - index) * DAY)
+    return { day: isoDay(at), cents: revenueDayMap.get(isoDay(at)) ?? 0, previousCents: revenueDayMap.get(isoDay(new Date(at.getTime() - 30 * DAY))) ?? 0 }
+  })
+
   const stockRow = stock[0]
   const productCount = stockRow?.products ?? 0
 
@@ -253,6 +267,7 @@ export async function dashboardData(db: Database, range: OverviewRange, now: Dat
       history: months.map((month) => ({ month, cents: historyMap.get(month) ?? 0 })),
       channels: channels.map((row) => ({ channel: row.channel, orders: row.orders, cents: row.cents, share: channelTotal ? row.cents / channelTotal : 0 })),
     },
+    revenueDaily,
     ordersByHour,
     payments: {
       rate: succeeded + failed ? succeeded / (succeeded + failed) : null,
@@ -282,4 +297,35 @@ export async function dashboardData(db: Database, range: OverviewRange, now: Dat
     heatmap: { values, total: heatTotal, weekdayShare: heatTotal ? weekday / heatTotal : null },
     recent,
   }
+}
+
+export interface LatestTransaction {
+  id: string
+  reference: string
+  type: string
+  status: string
+  method: string
+  amountCents: number
+  createdAt: string
+  customer: string
+}
+
+/** The newest transactions, for the Overview. Callers check transactions:read first. */
+export async function latestTransactions(db: Database, limit = 4): Promise<LatestTransaction[]> {
+  const rows = await db
+    .select({
+      id: t.transactions.id,
+      reference: t.transactions.reference,
+      type: t.transactions.type,
+      status: t.transactions.status,
+      method: t.transactions.method,
+      amountCents: t.transactions.amountCents,
+      createdAt: t.transactions.createdAt,
+      customer: t.customers.name,
+    })
+    .from(t.transactions)
+    .innerJoin(t.customers, eq(t.customers.id, t.transactions.customerId))
+    .orderBy(desc(t.transactions.createdAt))
+    .limit(limit)
+  return rows.map((row) => ({ ...row, createdAt: row.createdAt.toISOString() }))
 }

@@ -1,11 +1,11 @@
 "use client"
 
 import Link from "next/link"
-import { type RefObject, useEffect, useRef, useState } from "react"
+import { type RefObject, useEffect, useRef } from "react"
 
-import { BrandCredit } from "@/components/chronicle/brand-logo"
+import { WebIntentGlyph } from "@/components/chronicle/logo"
 
-import { mountRover } from "./rover"
+import { RoverStage } from "./rover-stage"
 import { TestDrive } from "./test-drive"
 import "./landing-3d.css"
 
@@ -78,42 +78,6 @@ function useScrollEffects(root: RefObject<HTMLDivElement | null>) {
   }, [root])
 }
 
-function RoverStage() {
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-  const [failed, setFailed] = useState(false)
-
-  useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-    try {
-      return mountRover(canvas)
-    } catch (error) {
-      console.warn("3D rover unavailable:", error)
-      // The canvas cannot render; show the static badge instead.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setFailed(true)
-    }
-  }, [])
-
-  return (
-    <div className="id-stage">
-      {failed ? (
-        <div className="id-fallback" aria-hidden>
-          W<span>!</span>
-        </div>
-      ) : (
-        <canvas
-          ref={canvasRef}
-          className="id-canvas"
-          tabIndex={0}
-          role="img"
-          aria-label="Interactive yellow 3D rover. Drag or use the arrow keys to turn it."
-        />
-      )}
-    </div>
-  )
-}
-
 export function Landing3D() {
   const rootRef = useRef<HTMLDivElement>(null)
   useScrollEffects(rootRef)
@@ -128,7 +92,8 @@ export function Landing3D() {
       <section className="id-hero" aria-label="WebIntentOS introduction">
         <header className="id-nav">
           <a className="id-logo" href="#top" aria-label="WebIntentOS home">
-            W<span>!</span>
+            <WebIntentGlyph className="id-logo-mark" />
+            <span>WebIntentOS</span>
           </a>
           <nav aria-label="Main navigation">
             <a href="#how">THE ENGINE</a>
@@ -161,7 +126,7 @@ export function Landing3D() {
           </h1>
         </div>
 
-        <RoverStage />
+        <RoverStage className="id-stage" canvasClassName="id-canvas" fallbackClassName="id-fallback" />
 
         <div className="id-hero-bottom">
           <div>
@@ -291,7 +256,6 @@ export function Landing3D() {
         <div className="id-footline">
           <strong>WEBINTENTOS</strong>
           <span>All business data is synthetic. One-click Admin, Manager and Viewer sign-in.</span>
-          <BrandCredit className="id-credit" />
           <a href="#top">BACK TO TOP ↑</a>
         </div>
       </footer>

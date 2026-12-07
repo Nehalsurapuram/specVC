@@ -25,14 +25,14 @@ describe("Chronicle theme", () => {
     expect(checkGlobalsCss(css)).toEqual([])
   })
 
-  it("puts its own slate theme first", () => {
+  it("puts its own Mission Control theme first", () => {
     expect(THEME.presets[0]).toMatchObject({ id: "default", light: {}, dark: {} })
     expect(new Set(THEME.presets.map((preset) => preset.id)).size).toBe(THEME.presets.length)
   })
 
   it("restyles every surface in globals.css, not only the accent", () => {
-    expect(globals.light).toMatchObject({ background: "oklch(0.974 0.006 255)", primary: "oklch(0.515 0.19 263)", sidebar: "oklch(0.962 0.008 255)", border: "oklch(0.905 0.012 258)" })
-    expect(globals.dark).toMatchObject({ background: "oklch(0.165 0.016 264)", primary: "oklch(0.67 0.16 262)" })
+    expect(globals.light).toMatchObject({ background: "#f7f5ee", primary: "#211f1a", sidebar: "#fffdf7", "sidebar-primary": "#ffcc49", border: "#e2ddd0" })
+    expect(globals.dark).toMatchObject({ background: "#111210", primary: "#ffcc48" })
   })
 
   it.each(THEME.presets.map((preset) => [preset.id, preset] as const))("%s keeps the Kit theme contract in both modes", (_, preset) => {

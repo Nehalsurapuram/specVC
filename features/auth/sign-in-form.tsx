@@ -3,10 +3,6 @@
 import { AlertCircleIcon, EyeIcon, ShieldCheckIcon, WrenchIcon } from "lucide-react"
 import { useState } from "react"
 
-import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Button } from "@/components/ui/button"
-import { Field, FieldError, FieldGroup, FieldLabel, FieldSeparator } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { BRAND } from "@/config/brand"
 import { postJson } from "@/lib/client/fetch"
@@ -74,71 +70,96 @@ export function SignInForm({ next, demoEnabled }: { next?: string; demoEnabled: 
 
   return (
     <>
-      <AuthHeader title={`Sign in to ${BRAND.name}`} description="Use your work account, or explore with a demo role." />
+      <AuthHeader
+        title={
+          <>
+            START YOUR
+            <br />
+            ENGINE.
+          </>
+        }
+        description={`Sign in to ${BRAND.name} with your work account, or take a test drive with a demo role.`}
+      />
       {formError && (
-        <Alert variant="destructive" className="mb-5">
-          <AlertCircleIcon />
-          <AlertDescription>{formError}</AlertDescription>
-        </Alert>
+        <p className="wi-auth-alert" role="alert">
+          <AlertCircleIcon aria-hidden />
+          {formError}
+        </p>
       )}
       {demoEnabled && (
         <>
-          <div className="flex flex-col gap-2">
+          <p className="wi-auth-section-label" id="wi-driver-label">
+            CHOOSE YOUR DRIVER
+          </p>
+          <div className="wi-role-list" role="group" aria-labelledby="wi-driver-label">
             {DEMO_ROLES.map(({ role, label, description, icon: Icon }) => (
-              <Button key={role} type="button" variant="outline" className="h-auto justify-start gap-3 py-2.5 text-start" disabled={pending !== null} onClick={() => demo(role)}>
-                {pending === role ? <Spinner /> : <Icon />}
-                <span className="flex flex-col">
-                  <span className="font-medium">Continue as {label}</span>
-                  <span className="text-xs font-normal text-muted-foreground">{description}</span>
+              <button key={role} type="button" className="wi-role" disabled={pending !== null} aria-busy={pending === role || undefined} onClick={() => demo(role)}>
+                <span className="wi-role-icon" aria-hidden>
+                  {pending === role ? <Spinner /> : <Icon />}
                 </span>
-              </Button>
+                <span>
+                  <strong>Continue as {label}</strong>
+                  <small>{description}</small>
+                </span>
+                <span className="wi-role-arrow" aria-hidden>
+                  ↗
+                </span>
+              </button>
             ))}
           </div>
-          <FieldSeparator className="my-6">or with email</FieldSeparator>
+          <div className="wi-divider">OR WITH EMAIL</div>
         </>
       )}
-      <form noValidate onSubmit={onSubmit}>
-        <FieldGroup className="gap-5">
-          <Field data-invalid={!!errors.email || undefined}>
-            <FieldLabel htmlFor="sign-in-email">Email</FieldLabel>
-            <Input
-              id="sign-in-email"
-              name="email"
-              type="email"
-              inputMode="email"
-              autoComplete="email"
-              className="h-9"
-              value={email}
-              onChange={(event) => {
-                setEmail(event.target.value)
-                setErrors((current) => ({ ...current, email: undefined }))
-              }}
-              aria-invalid={!!errors.email || undefined}
-              aria-describedby={errors.email ? "sign-in-email-error" : undefined}
-            />
-            <FieldError id="sign-in-email-error">{errors.email}</FieldError>
-          </Field>
-          <Field data-invalid={!!errors.password || undefined}>
-            <FieldLabel htmlFor="sign-in-password">Password</FieldLabel>
-            <PasswordInput
-              id="sign-in-password"
-              name="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(event) => {
-                setPassword(event.target.value)
-                setErrors((current) => ({ ...current, password: undefined }))
-              }}
-              aria-invalid={!!errors.password || undefined}
-              aria-describedby={errors.password ? "sign-in-password-error" : undefined}
-            />
-            <FieldError id="sign-in-password-error">{errors.password}</FieldError>
-          </Field>
-          <Button type="submit" size="lg" className="h-9 w-full" disabled={pending !== null}>
-            {pending === "password" && <Spinner data-icon="inline-start" />}
-            {pending === "password" ? "Signing in" : "Sign in"}
-          </Button>
-        </FieldGroup>
+      <form noValidate onSubmit={onSubmit} className="wi-email-form">
+        <div className="wi-field">
+          <label htmlFor="sign-in-email">Email</label>
+          <input
+            id="sign-in-email"
+            name="email"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            placeholder="you@company.com"
+            className="wi-input"
+            value={email}
+            onChange={(event) => {
+              setEmail(event.target.value)
+              setErrors((current) => ({ ...current, email: undefined }))
+            }}
+            aria-invalid={!!errors.email || undefined}
+            aria-describedby={errors.email ? "sign-in-email-error" : undefined}
+          />
+          {errors.email && (
+            <p id="sign-in-email-error" className="wi-auth-error">
+              {errors.email}
+            </p>
+          )}
+        </div>
+        <div className="wi-field">
+          <label htmlFor="sign-in-password">Password</label>
+          <PasswordInput
+            id="sign-in-password"
+            name="password"
+            autoComplete="current-password"
+            placeholder="Enter your password"
+            value={password}
+            onChange={(event) => {
+              setPassword(event.target.value)
+              setErrors((current) => ({ ...current, password: undefined }))
+            }}
+            aria-invalid={!!errors.password || undefined}
+            aria-describedby={errors.password ? "sign-in-password-error" : undefined}
+          />
+          {errors.password && (
+            <p id="sign-in-password-error" className="wi-auth-error">
+              {errors.password}
+            </p>
+          )}
+        </div>
+        <button type="submit" className="wi-submit" disabled={pending !== null}>
+          {pending === "password" ? "SIGNING IN…" : "SIGN IN"}
+          <span aria-hidden>{pending === "password" ? <Spinner /> : "↗"}</span>
+        </button>
       </form>
     </>
   )
