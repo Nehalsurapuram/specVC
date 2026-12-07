@@ -2,6 +2,31 @@
 
 An objective goes through six stages. Each has one owner in the code and a test.
 
+```mermaid
+flowchart LR
+  subgraph Browser
+    P["⌘K palette / Studio composer"]
+    D["App-action dispatcher<br/>router · filters · selection · downloads"]
+  end
+  subgraph Server["Next.js server (route handlers)"]
+    S["1 · Screen<br/>injection heuristics"]
+    I["2 · Interpret<br/>rules, or LLM → Zod schema"]
+    PL["3 · Plan<br/>templates or validated proposal<br/>+ optimizer"]
+    A["4 · Authorize<br/>permissions from DB"]
+    E["5 · Execute (DAG engine)<br/>approvals bound to input hash<br/>idempotency · retries · verify<br/>compensation · rollback"]
+    R[("Tool registry<br/>16 typed tools")]
+  end
+  DB[("PostgreSQL<br/>PGlite locally · Neon on Vercel<br/>append-only audit_logs")]
+  LLM["LLM provider (optional)<br/>sees only the command"]
+  P -- "POST /api/workflows" --> S --> I --> PL --> A --> E
+  I -. "schema-checked JSON only" .-> LLM
+  E --> R --> DB
+  E -- "SSE: step events + typed app actions" --> D
+  A -. "denied → audited, nothing runs" .-> DB
+```
+
+The model never receives database records and cannot name anything that is not a registered tool; everything right of “Interpret” is deterministic server code.
+
 ## 1. Screen and normalize — `lib/security/injection.ts`
 
 The command is cut to 500 characters, control and bidirectional characters are removed, and heuristics flag attempts to override instructions, change roles, ask for secrets, or smuggle SQL or code. A flagged command becomes a `needs_clarification` workflow, is audited as `intent.rejected`, and is never sent to a model.

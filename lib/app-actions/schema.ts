@@ -15,6 +15,7 @@ export const PAGES = {
   overview: { path: "/overview", title: "Overview", params: ["range"] },
   studio: { path: "/studio", title: "Intent Studio", params: ["prompt", "run"] },
   workflows: { path: "/workflows", title: "Workflows", params: ["tab"] },
+  impact: { path: "/impact", title: "Impact", params: [] },
   transactions: { path: "/transactions", title: "Transactions", params: ["q", "status", "method", "type", "customer", "from", "to", "sort", "page", "size", "open", "selected"] },
   customers: { path: "/customers", title: "Customers", params: ["q", "segment", "status", "tickets", "sort", "page", "size", "open", "selected"] },
   orders: { path: "/orders", title: "Orders", params: ["q", "status", "channel", "customer", "from", "to", "sort", "page", "size", "open", "selected"] },

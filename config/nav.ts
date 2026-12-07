@@ -4,6 +4,7 @@ import {
   BoxesIcon,
   CreditCardIcon,
   FileTextIcon,
+  GaugeIcon,
   HistoryIcon,
   LayoutDashboardIcon,
   LifeBuoyIcon,
@@ -32,6 +33,7 @@ export const NAV: AppNavGroup[] = [
       { title: "Overview", href: "/overview", icon: LayoutDashboardIcon, shortcut: "o", permission: "dashboard:read" },
       { title: "Intent Studio", href: "/studio", icon: BotIcon, shortcut: "i", permission: "workflows:execute" },
       { title: "Workflows", href: "/workflows", icon: WorkflowIcon, shortcut: "w", permission: "workflows:execute" },
+      { title: "Impact", href: "/impact", icon: GaugeIcon, shortcut: "m", permission: "dashboard:read" },
     ],
   },
   {

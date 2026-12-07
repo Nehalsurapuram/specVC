@@ -10,7 +10,6 @@ const BASE = "https://webintentos.invalid"
  * Used on the server and in the browser.
  */
 export function safeNext(next: string | null | undefined): string {
-  // eslint-disable-next-line no-control-regex
   if (!next || !next.startsWith("/") || /[\u0000-\u001f\u007f\\]/.test(next)) return FALLBACK
   try {
     const url = new URL(next, BASE)

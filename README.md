@@ -125,17 +125,61 @@ Workflow runs stream over server-sent events from a route with `maxDuration = 60
 
 ## Metrics
 
-The Overview and Workflows pages compute workflow metrics (runs, completion rate, durations, retries recovered, denials) only from rows in the `workflows` and `workflow_steps` tables. Before any run they show empty states. Manual baselines (the clicks and page visits each objective takes by hand) are documented estimates in `lib/metrics/baselines.ts`, labelled as such. No performance numbers are hard-coded. The **Workflows → Efficiency** tab compares them with measured runs: user interactions, execution time, backend actions, the reduction in interactions and recovered failures.
+The Overview and Workflows pages compute workflow metrics (runs, completion rate, durations, retries recovered, denials) only from rows in the `workflows` and `workflow_steps` tables. Before any run they show empty states. No performance numbers are hard-coded. The **Workflows → Efficiency** tab compares measured runs with the per-objective manual estimates in `lib/metrics/baselines.ts`, which are labelled as estimates.
 
 Follow-ups such as “Export them as CSV” or “Cancel the first one” are resolved against your previous run on the server (`lib/intent/follow-up.ts`) and shown before anything runs.
 
-Demo script, measured results and the requirement audit: [HACKATHON_DEMO.md](./HACKATHON_DEMO.md).
+## Measured impact (benchmark)
+
+`npm run benchmark` measures, rather than estimates, manual navigation against intent execution, on a running server (`BENCH_BASE`, default `http://localhost:3000`):
+
+1. **In a real browser** (headless Chrome or Edge through the DevTools protocol, `scripts/benchmark/browser.mjs`), each task is completed three ways: by hand through the sidebar and filters, by typing the objective in the Studio, and through the global **⌘K / Ctrl+K palette**. Every click, typed field and key press is counted; the time runs until the end state is verified in the page (URL filters and rows, or the CSV download request). Runs are repeated in rotated order after a warm-up.
+2. **Through the API**, ten scenarios (reads, reports with CSV, an injected failure with recovery, approve then roll back, viewer denial, prompt injection, ambiguity) record planning and execution latency, retries and outcome.
+3. **Under concurrency**, workflows from three users start at once.
+
+Results are written to `docs/benchmarks/results.json` and [docs/benchmarks/REPORT.md](./docs/benchmarks/REPORT.md), and the **Impact** page (`/impact`) renders that file. The report says where intent does *not* help: a task that is already one click away by hand needs more interactions through the Studio.
+
+## Operations
+
+- `GET /api/health` checks the database (`select 1`, with latency) and reports the interpreter in use; 200 when healthy, 503 otherwise, never cached.
+- Server logs are one JSON object per line (`lib/observability/log.ts`), redacted with the same rules as the audit trail. Every API response carries an `x-request-id` (the Vercel request id when present) that also appears in its `http.request` log line.
+- Rate limits: 30 objectives per minute per user; sign-in 8 attempts per 10 minutes per address and email, plus 20 per 10 minutes per account regardless of the forwarded address.
+- Workflow state changes (run, approve, reject, cancel, retry, roll back) are claimed with conditional updates, so two requests can never both act on the same workflow.
+
+## Testing
+
+```bash
+npm test            # vitest against an in-memory PostgreSQL (PGlite) per file
+npm run typecheck
+npm run lint
+```
+
+| Suite | Covers |
+|---|---|
+| `engine.test.ts` | The five demonstration scenarios end to end, approvals, retries, compensation, rollback |
+| `intent-planner.test.ts`, `follow-up-efficiency.test.ts` | Rule interpretation, planning templates, the optimizer, follow-ups |
+| `llm-pipeline.test.ts` | The model path with a scripted model (`ai/test`): unregistered tools and invalid inputs discarded, permissions and approvals still enforced whatever the model claims, invalid output and timeouts fall back to rules, flagged commands never reach the model |
+| `security.test.ts`, `hardening.test.ts` | Injection screening, permission enforcement, redirect safety, approval escalation through references, approval expiry on retry, export URLs, sign-in throttling |
+| `concurrency.test.ts` | Double run, double approval, approve vs reject, approve vs cancel, double rollback, rollback vs retry, parallel workflows across roles |
+| `queries.test.ts` | Aggregate counts in list queries |
 
 ## Known limits
 
-- The rule interpreter covers the documented objective families and their variations; anything else asks for clarification. A configured model widens the phrasing it understands, not the operations: those are the registered tools.
+- **No live model was exercised in this repository's tests or benchmark.** The model path is tested with a scripted model; with `AI_PROVIDER=none` the rule interpreter handles the documented objective families and their variations, and anything else asks for clarification. A configured model widens the phrasing understood, not the operations: those are the registered tools.
 - Runs execute inside the streaming request. Closing the tab pauses a run (it can be resumed); a crashed process's run can be reclaimed after two minutes.
-- The sign-in rate limiter is per process.
+- Rate limits are kept in memory per server instance; on several instances they need a shared store (for example Redis).
+- One-click demo sign-in is on unless `DEMO_LOGIN_ENABLED=false`.
+- Two administrators demoting each other at the same moment could leave no administrator.
+- Changing the two date fields of a list page within about a tenth of a second of each other can drop the first value (URL state in the dashboard kit). People do not type that fast; the benchmark waits for the list to refresh between fields.
+
+## What is original and what is not
+
+- **Third-party:** the Chronicle dashboard template by ShadcnStore (layout, Dashboard Kit in `kit/`, design system, shadcn/ui components) and the npm dependencies in `package.json` (Next.js, React, Tailwind CSS, Drizzle ORM, PGlite, Vercel AI SDK, Zod, TanStack Query, nuqs, Recharts and others), each under its own license.
+- **Original to WebIntentOS:** the intent pipeline (`lib/intent/`, `lib/security/`, `lib/planner/`), the tool registry (`lib/tools/`), the execution engine and recovery operations (`lib/workflow/`), typed app actions and their dispatcher, the business schema and synthetic seed, auth and permissions, the Studio, palette, workflow graph and Impact page (`features/intent/`, `features/impact/`), the 3D landing page, the benchmark harness and the tests.
+
+## AI assistance
+
+Parts of this project's code, tests and documentation were written with the help of an AI coding assistant (Claude). The team reviewed the changes; the behaviour claimed here is backed by the tests and the benchmark above.
 
 ## Credits and license
 

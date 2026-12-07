@@ -13,6 +13,7 @@ import { CommandMenuProvider, type CommandAction, type CommandSearchResult } fro
 import type { ShellConfig } from "@/kit/shell/types"
 import { ShortcutsProvider, useShortcutsHelp } from "@/kit/shortcuts/shortcuts"
 import type { SessionView } from "@/lib/auth/session-view"
+import { issueAutorun } from "@/features/intent/autorun"
 import { getJson } from "@/lib/client/fetch"
 import type { SearchHit } from "@/lib/queries/search"
 
@@ -79,10 +80,20 @@ function Commands({ links, children }: { links: ShellConfig["nav"][number]["item
     [help, resolvedTheme, router, setTheme]
   )
 
-  const search = useCallback(async (text: string): Promise<CommandSearchResult[]> => {
-    const hits = await getJson<SearchHit[]>(`/api/search?q=${encodeURIComponent(text)}`)
-    return hits.map((hit) => ({ id: `${hit.kind}-${hit.id}`, title: hit.title, subtitle: hit.subtitle, href: hit.href, group: hit.group, icon: SEARCH_ICONS[hit.kind] }))
-  }, [])
+  const canRun = links.some((link) => link.href === "/studio")
+  const search = useCallback(
+    async (text: string): Promise<CommandSearchResult[]> => {
+      // A failed record search still offers to run the text as an objective.
+      const hits = await getJson<SearchHit[]>(`/api/search?q=${encodeURIComponent(text)}`).catch(() => [] as SearchHit[])
+      const records = hits.map((hit) => ({ id: `${hit.kind}-${hit.id}`, title: hit.title, subtitle: hit.subtitle, href: hit.href, group: hit.group, icon: SEARCH_ICONS[hit.kind] }))
+      const objective = text.trim()
+      // Anything typed can be run as an objective from any page: ⌘K, type, Enter.
+      if (!canRun || objective.length < 3) return records
+      const run = { id: "run-intent", title: objective, subtitle: "Run as an intent", href: `/studio?prompt=${encodeURIComponent(objective)}&autorun=${issueAutorun()}`, group: "Run as an intent", icon: SparklesIcon }
+      return [run, ...records]
+    },
+    [canRun]
+  )
 
   return (
     <CommandMenuProvider links={links} actions={actions} search={search} description="Search customers, orders, transactions and tickets, jump to a page, or start an intent.">

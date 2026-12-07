@@ -11,6 +11,7 @@ export const PAGE_PERMISSIONS: Record<PageId, Permission | null> = {
   overview: "dashboard:read",
   studio: "workflows:execute",
   workflows: "workflows:execute",
+  impact: "dashboard:read",
   transactions: "transactions:read",
   customers: "customers:read",
   orders: "orders:read",

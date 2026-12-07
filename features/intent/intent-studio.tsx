@@ -22,6 +22,7 @@ import type { ListResult } from "@/lib/queries/common"
 import { cn } from "@/lib/utils"
 import { recoveryOptions } from "@/lib/workflow/errors"
 
+import { consumeAutorun } from "./autorun"
 import { stepState, useRunStore } from "./run-store"
 import { RISK_TONE, STEP_STATUS, SUGGESTED_OBJECTIVES, WORKFLOW_STATUS } from "./status"
 import { StepOutput } from "./step-results"
@@ -52,6 +53,14 @@ function Composer() {
     setSeenPrompt(prompt)
     if (prompt) setCommand(prompt)
   }
+
+  // From ⌘K "Run as an intent": run once, only with the nonce the palette left in this tab (./autorun.ts).
+  const autorun = params.get("autorun")
+  useEffect(() => {
+    const text = prompt?.trim()
+    if (!text || busy || !consumeAutorun(autorun)) return
+    void start(text, { simulateFailure: false, contextWorkflowId: null })
+  }, [autorun, prompt, busy, start])
 
   const submit = () => {
     const text = command.trim()
