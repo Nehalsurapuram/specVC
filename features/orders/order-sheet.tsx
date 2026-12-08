@@ -217,7 +217,7 @@ export function OrderSheet({ id, onClose }: { id: string | null; onClose: () => 
           <Field>
             <FieldLabel htmlFor="order-failure-reason">Reason (optional)</FieldLabel>
             <Textarea id="order-failure-reason" value={reason} maxLength={200} onChange={(event) => setReason(event.target.value)} placeholder="For example: payment declined by the card issuer" />
-            <FieldDescription>Shown on the order and used when analysing failed orders.</FieldDescription>
+            <FieldDescription>Shown on the order and used when analyzing failed orders.</FieldDescription>
           </Field>
         )}
       </ConfirmDialog>

@@ -244,6 +244,13 @@ export function StepOutput({ step }: { step: StepView }) {
           </Button>
         </div>
       )
+    case "navigateToPage":
+      // The destination is always one click away, also when the app was not updated automatically.
+      return str(output.href).startsWith("/") ? (
+        <Button variant="outline" size="sm" className="self-start" render={<Link href={str(output.href)} />} nativeButton={false}>
+          Open page
+        </Button>
+      ) : null
     case "exportCSV":
       return (
         <div className="flex flex-wrap items-center gap-3 text-sm">

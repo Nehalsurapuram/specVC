@@ -86,7 +86,7 @@ function trailingAverage(values: number[], window = 7) {
 }
 
 /**
- * Recognised revenue over the last 30 complete days. Single days swing hard,
+ * Recognized revenue over the last 30 complete days. Single days swing hard,
  * so the line is the trailing 7-day average; the tooltip still gives each
  * day's actual revenue, and the headline total is the plain 30-day sum.
  */
@@ -109,7 +109,7 @@ export function RecognisedRevenueWidget({ data }: { data: DashboardData }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1.5">
           <h2 id="recognised-revenue" className="text-sm text-muted-foreground">
-            Recognised revenue
+            Recognized revenue
           </h2>
           <div className="flex flex-wrap items-center gap-3">
             <strong className="text-3xl font-semibold tracking-tight tabular-nums">{formatMoney(total, { compact: true })}</strong>

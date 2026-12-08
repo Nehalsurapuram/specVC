@@ -21,6 +21,7 @@ import { getWorkflowDetail, listAudit, listWorkflows } from "@/lib/queries/workf
 import { runToolDirect } from "@/lib/tools/run-direct"
 import type { Actor } from "@/lib/tools/types"
 import { WorkflowError } from "@/lib/workflow/errors"
+import { expireStaleApprovals } from "@/lib/workflow/expiry"
 
 import { ApiError } from "./http"
 
@@ -110,8 +111,13 @@ export const RESOURCES: Record<string, ResourceSpec> = {
   users: { permission: "users:read", list: listUsers, get: getUser, update: updateUser },
   workflows: {
     permission: "workflows:execute",
-    list: (db, query, actor) => listWorkflows(db, query, actor.permissions.has("workflows:read_all") ? null : actor.id),
+    list: async (db, query, actor) => {
+      const scope = actor.permissions.has("workflows:read_all") ? null : actor.id
+      await expireStaleApprovals(db, new Date(), { userId: scope })
+      return listWorkflows(db, query, scope)
+    },
     get: async (db, id, actor) => {
+      await expireStaleApprovals(db, new Date(), { workflowId: id })
       const detail = await getWorkflowDetail(db, id)
       if (!detail) return null
       // Ownership: a workflow is visible to its owner, or to roles that may read every workflow.

@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import { NavigateActionSchema, PAGE_IDS, PAGES, type PageId } from "@/lib/app-actions/schema"
+import { describeNavigation, NavigateActionSchema, PAGE_IDS, PAGES, type PageId } from "@/lib/app-actions/schema"
 import type { Permission } from "@/lib/auth/permissions"
 import { NO_RETRY } from "@/lib/workflow/errors"
 
@@ -52,10 +52,9 @@ export const navigateToPage = defineTool({
     const action = NavigateActionSchema.parse({ type: "navigate", page: input.page, params: input.params })
     const search = new URLSearchParams(action.params).toString()
     const href = `${PAGES[action.page].path}${search ? `?${search}` : ""}`
-    const filters = Object.keys(action.params).filter((key) => !["page", "size", "sort"].includes(key))
     return {
       output: { page: action.page, href },
-      effects: { summary: `Opened ${PAGES[action.page].title}${filters.length ? ` with ${filters.join(", ")}` : ""}.`, actions: [action] },
+      effects: { summary: `Opened ${describeNavigation(action)}.`, actions: [action] },
     }
   },
 })

@@ -8,7 +8,8 @@ import { allowed, countAll, dateBound, filterValues, likeTerm, offset, orderBy, 
 // Correlated subqueries name their tables explicitly. Drizzle prints columns without the table name in a
 // single-table select list, so `${t.customers.id}` inside a subquery would bind to the inner table's id.
 const stepCount = sql<number>`(select count(*)::int from "workflow_steps" ws where ws."workflow_id" = "workflows"."id")`
-const completedSteps = sql<number>`(select count(*)::int from "workflow_steps" ws where ws."workflow_id" = "workflows"."id" and ws."status" = 'completed')`
+// Same rule as the Studio (features/intent/run-store.ts runProgress): a skipped step is progress only in a completed run.
+const completedSteps = sql<number>`(select count(*)::int from "workflow_steps" ws where ws."workflow_id" = "workflows"."id" and (ws."status" = 'completed' or (ws."status" = 'skipped' and "workflows"."status" = 'completed')))`
 const retries = sql<number>`(select coalesce(sum(greatest(ws."attempts" - 1, 0)), 0)::int from "workflow_steps" ws where ws."workflow_id" = "workflows"."id")`
 
 const columns = {

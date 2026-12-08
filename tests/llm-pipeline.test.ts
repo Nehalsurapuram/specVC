@@ -166,7 +166,7 @@ describe("model-backed interpretation", () => {
   it("falls back to the rule interpreter when the model returns invalid output", async () => {
     const { interpreted } = await planAndRun(manager, "Show pending orders", "this is not JSON at all")
     expect(interpreted.interpreter).toBe("rules")
-    expect(interpreted.fallbackReason).toMatch(/model call failed/)
+    expect(interpreted.fallbackReason).toMatch(/did not match the intent schema/)
     expect(interpreted.intent.module).toBe("orders")
   })
 
@@ -175,7 +175,7 @@ describe("model-backed interpretation", () => {
     error.name = "TimeoutError"
     const { interpreted } = await planAndRun(manager, "Find all failed transactions from the last seven days.", error)
     expect(interpreted.interpreter).toBe("rules")
-    expect(interpreted.fallbackReason).toMatch(/TimeoutError/)
+    expect(interpreted.fallbackReason).toMatch(/did not answer within \d+ s \(AI_TIMEOUT_MS\)/)
   })
 
   it("never sends a flagged command to the model", async () => {

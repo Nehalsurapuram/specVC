@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
 import { AppActionBridge } from "@/features/intent/app-action-dispatcher"
-import { stepState, useRunStore } from "@/features/intent/run-store"
+import { runProgress, stepState, useRunStore } from "@/features/intent/run-store"
 import { STEP_STATUS, WORKFLOW_STATUS } from "@/features/intent/status"
 import { StatusBadge } from "@/kit/ui-patterns/status-badge"
 import { cn } from "@/lib/utils"
@@ -32,7 +32,7 @@ export function RunDock() {
   const visible = workflow && status && workflow.plan.steps.length > 0 && pathname !== "/studio"
   const steps = workflow?.plan.steps ?? []
   const states = steps.map((step) => ({ step, state: stepState(workflow, live, step.id) }))
-  const done = states.filter(({ state }) => state.status === "completed" || state.status === "skipped").length
+  const { done, percent } = runProgress(states.map(({ state }) => state.status), status)
   const current = states.find(({ state }) => ["running", "verifying", "retrying", "validating", "awaiting_approval", "failed"].includes(state.status))
   const visual = status ? WORKFLOW_STATUS[status] : null
   const active = status === "running" || status === "verifying" || status === "awaiting_approval" || status === "planned"
@@ -59,7 +59,7 @@ export function RunDock() {
           {open && (
             <div className="flex flex-col gap-3 border-t p-3">
               <div className="flex items-center gap-2">
-                <Progress value={steps.length ? (done / steps.length) * 100 : 0} className="flex-1" aria-label="Workflow progress" />
+                <Progress value={percent} className="flex-1" aria-label="Workflow progress" />
                 <span className="text-xs text-muted-foreground tabular-nums">
                   {done}/{steps.length}
                 </span>

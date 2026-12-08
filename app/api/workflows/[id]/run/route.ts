@@ -24,6 +24,8 @@ export const POST = handler<{ id: string }>("workflows:execute", async ({ reques
   if (workflow.status === "denied") throw new ApiError(403, "forbidden", (workflow.error as { message?: string } | null)?.message ?? "Denied: your role cannot run this workflow.")
   if (workflow.status !== "planned" && workflow.status !== "running" && workflow.status !== "verifying") throw new ApiError(409, "conflict", `A ${workflow.status.replaceAll("_", " ")} workflow cannot be run.`)
 
+  // ?apply=0: the Studio will not navigate or apply filters, so UI steps report that instead of "Opened …".
+  const applyActions = new URL(request.url).searchParams.get("apply") !== "0"
   const encoder = new TextEncoder()
   const controller = new AbortController()
   request.signal.addEventListener("abort", () => controller.abort(), { once: true })
@@ -48,7 +50,7 @@ export const POST = handler<{ id: string }>("workflows:execute", async ({ reques
         }
       }, 10_000)
       try {
-        await runWorkflow(db, actor, params.id, send, controller.signal)
+        await runWorkflow(db, actor, params.id, send, controller.signal, { applyActions })
       } catch (error) {
         const kind = (error as { kind?: string }).kind ?? "internal"
         send({ type: "error", code: kind, message: kind === "internal" ? "The workflow could not be started." : (error as Error).message })

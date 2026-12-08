@@ -77,7 +77,7 @@ interface RunState {
 let controller: AbortController | null = null
 
 /** How long the browser waits for interpretation and planning before showing a retry. */
-const INTERPRET_TIMEOUT_MS = 45_000
+const INTERPRET_TIMEOUT_MS = 55_000
 
 function message(error: unknown): string {
   if (error instanceof DOMException && (error.name === "TimeoutError" || error.name === "AbortError")) return `No answer from the server after ${INTERPRET_TIMEOUT_MS / 1000} seconds. Nothing was run.`
@@ -136,7 +136,7 @@ export const useRunStore = create<RunState>((set, get) => ({
   reset: () => {
     controller?.abort()
     controller = null
-    set({ phase: "idle", workflow: null, status: null, live: {}, feed: [], confirmation: null, message: null, error: null, applied: [], busy: false, checks: null })
+    set({ phase: "idle", workflow: null, status: null, live: {}, feed: [], confirmation: null, message: null, error: null, lastRequest: null, applied: [], busy: false, checks: null })
   },
 
   applyAction: (action) => {
@@ -185,11 +185,15 @@ export const useRunStore = create<RunState>((set, get) => ({
       const { workflow } = await getJson<{ workflow: WorkflowView }>(`/api/workflows/${id}`)
       const pending = workflow.confirmations.find((entry) => entry.status === "pending")
       const step = pending ? workflow.steps.find((entry) => entry.id === pending.stepId) : undefined
+      const streaming = get().phase === "streaming"
       set({
         workflow,
         status: workflow.status,
-        phase: get().phase === "streaming" ? "streaming" : "settled",
-        message: workflow.status === "denied" || workflow.status === "needs_clarification" ? (workflow.error?.message ?? null) : get().message,
+        phase: streaming ? "streaming" : "settled",
+        // Outside a stream the stored steps are the truth: live updates from an earlier stream
+        // (a step still "awaiting approval" after a rejection) must not override them.
+        ...(streaming ? {} : { live: {} }),
+        message: messageFor(workflow, get().message),
         checks: workflow.result?.checks ?? get().checks,
         confirmation:
           pending && step && workflow.status === "awaiting_approval"
@@ -207,7 +211,7 @@ export const useRunStore = create<RunState>((set, get) => ({
     controller = abort
     set({ phase: "streaming", error: null, confirmation: null })
     try {
-      const response = await fetch(`/api/workflows/${id}/run`, { method: "POST", signal: abort.signal, headers: { accept: "text/event-stream" } })
+      const response = await fetch(`/api/workflows/${id}/run${get().autoApply ? "" : "?apply=0"}`, { method: "POST", signal: abort.signal, headers: { accept: "text/event-stream" } })
       if (!response.ok || !response.body) {
         const body = (await response.json().catch(() => null)) as { error?: { message?: string } } | null
         throw new Error(body?.error?.message ?? `The run could not start (${response.status}).`)
@@ -230,7 +234,9 @@ export const useRunStore = create<RunState>((set, get) => ({
             set((state) => ({ feed: [...state.feed.slice(-199), { at: Date.now(), level: event.level, message: event.message, stepKey: event.stepKey }] }))
             break
           case "action":
-            if (get().autoApply) get().applyAction(event.action)
+            // Refreshing cached data is not navigation: it always happens, so a new report or a
+            // changed order shows up even when "Update the app as the workflow runs" is off.
+            if (get().autoApply || event.action.type === "refresh") get().applyAction(event.action)
             break
           case "confirmation":
             set({ confirmation: { confirmationId: event.confirmationId, stepKey: event.stepKey, riskLevel: event.riskLevel, summary: event.summary, details: event.details, expiresAt: event.expiresAt }, dockOpen: true })
@@ -263,7 +269,8 @@ export const useRunStore = create<RunState>((set, get) => ({
     set({ busy: true, error: null })
     try {
       const result = await postJson<{ status: WorkflowStatus }>(`/api/workflows/${workflow.id}/confirmations/${confirmation.confirmationId}`, { decision })
-      set({ confirmation: null })
+      // The decision is final on the server: drop the step's live "awaiting approval" state at once.
+      set((state) => ({ confirmation: null, status: result.status, live: withoutStep(state.live, confirmation.stepKey) }))
       if (result.status === "planned") await get().run(workflow.id)
       else await get().load(workflow.id)
     } catch (error) {
@@ -318,6 +325,37 @@ export const useRunStore = create<RunState>((set, get) => ({
     }
   },
 }))
+
+function withoutStep(live: Record<string, LiveStep>, stepKey: string): Record<string, LiveStep> {
+  return Object.fromEntries(Object.entries(live).filter(([key]) => key !== stepKey))
+}
+
+/** The outcome line for a loaded workflow: the stored error or result of a finished run, otherwise what is on screen. */
+export function messageFor(workflow: Pick<WorkflowView, "status" | "error" | "result">, current: string | null): string | null {
+  switch (workflow.status) {
+    case "denied":
+    case "needs_clarification":
+      return workflow.error?.message ?? null
+    case "completed":
+    case "cancelled":
+    case "failed":
+    case "rolled_back":
+      return workflow.result?.summary ?? workflow.error?.message ?? current
+    default:
+      return current
+  }
+}
+
+/**
+ * Progress of a run: steps that actually completed, over all steps. A skipped
+ * step counts only when the run completed (nothing was left to do, e.g. no
+ * records matched); after a rejection, failure or rollback it is not progress.
+ */
+export function runProgress(stepStatuses: readonly StepStatus[], workflowStatus: WorkflowStatus | null) {
+  const total = stepStatuses.length
+  const done = stepStatuses.filter((status) => status === "completed" || (status === "skipped" && workflowStatus === "completed")).length
+  return { done, total, percent: total ? Math.round((done / total) * 100) : 0 }
+}
 
 /** Merges the stored step with live stream updates. */
 export function stepState(workflow: WorkflowView | null, live: Record<string, LiveStep>, stepKey: string) {

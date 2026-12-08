@@ -3,6 +3,7 @@ import type { AnyPgColumn } from "drizzle-orm/pg-core"
 
 import type { Database } from "@/lib/db/client"
 import * as t from "@/lib/db/schema"
+import { expireStaleApprovals } from "@/lib/workflow/expiry"
 
 import { countAll } from "./common"
 import { topProducts } from "./inventory"
@@ -225,6 +226,8 @@ export interface WorkflowMetrics {
 const FINISHED = ["completed", "failed", "cancelled", "rolled_back"]
 
 export async function workflowMetrics(db: Database, period: OverviewPeriod, scopeUserId: string | null): Promise<WorkflowMetrics> {
+  // Approvals nobody decided in time are closed first, so "awaiting approval" counts only live ones.
+  await expireStaleApprovals(db, new Date(), { userId: scopeUserId })
   const scope = scopeUserId ? eq(t.workflows.userId, scopeUserId) : undefined
   const inRange = and(scope, gte(t.workflows.createdAt, period.start), lt(t.workflows.createdAt, period.end))
   const [totals] = await db

@@ -17,6 +17,7 @@ import { PeriodHeader, Widget, WidgetHeader, WidgetValue } from "@/kit/widgets/w
 import type { WorkflowStatus } from "@/lib/db/schema"
 import { formatDurationMs } from "@/lib/metrics/format"
 import { RoverStage } from "@/features/landing-3d/rover-stage"
+import { workflowCaption } from "@/features/overview/workflow-caption"
 import { KpiStrip, LatestTransactionsWidget, MiniArea, MonthlyRevenueArea, RecognisedRevenueWidget, RevenueByChannelWidget } from "@/features/overview/revenue-pulse"
 import { HEATMAP_DAYS, HEATMAP_HOURS, type DashboardData, type LatestTransaction } from "@/lib/queries/dashboard"
 import { cn } from "@/lib/utils"
@@ -313,7 +314,7 @@ function WorkflowsWidget({ data, access }: { data: DashboardData; access: Overvi
       <WidgetValue
         value={formatNumber(w.runs)}
         delta={null}
-        caption={w.runs === 0 ? `None started, ${data.rangeLabel.toLowerCase()}` : `${data.rangeLabel}, ${w.completionRate === null ? "none finished yet" : `${formatPercent(w.completionRate)} completed`}`}
+        caption={w.runs === 0 ? `None started, ${data.rangeLabel.toLowerCase()}` : workflowCaption(data.rangeLabel, w)}
       />
       {w.runsAllTime === 0 ? (
         <div className="flex flex-1 flex-col items-start justify-end gap-2 px-(--card-spacing) text-xs text-muted-foreground">

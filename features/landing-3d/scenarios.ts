@@ -40,7 +40,7 @@ export const DRIVE_SCENARIOS: DriveScenario[] = [
     risk: "low",
     steps: [
       { tool: "searchTransactions", detail: "Query failed transactions in the window", done: "Rows read back and verified", group: 0 },
-      { tool: "analyzeFailedTransactions", detail: "Group failures by reason and gateway", done: "Failure reasons summarised", group: 1 },
+      { tool: "analyzeFailedTransactions", detail: "Group failures by reason and gateway", done: "Failure reasons summarized", group: 1 },
       { tool: "navigateToPage", detail: "Open Transactions with the same filters", done: "Page opened, filters applied", group: 2 },
     ],
     result: "Opens Transactions filtered to status=failed, last 7 days.",

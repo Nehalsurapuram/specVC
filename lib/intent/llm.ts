@@ -85,6 +85,50 @@ export function modelConfig(): ConfiguredModel | null {
   }
 }
 
+const KEY_FOR: Record<Exclude<ProviderId, "openai-compatible">, string> = {
+  anthropic: "ANTHROPIC_API_KEY",
+  openai: "OPENAI_API_KEY",
+  google: "GOOGLE_GENERATIVE_AI_API_KEY",
+  groq: "GROQ_API_KEY",
+}
+
+/**
+ * Why no model is used, in words an operator can act on; null when none was asked for
+ * (AI_PROVIDER unset or "none") or the configuration is complete. Names variables, never values.
+ */
+export function modelSetupProblem(): string | null {
+  const provider = (env("AI_PROVIDER") ?? "none").toLowerCase()
+  if (provider === "none") return null
+  if (provider === "openai-compatible") {
+    const missing = ["AI_BASE_URL", "AI_MODEL"].filter((name) => !env(name))
+    return missing.length ? `AI_PROVIDER is openai-compatible but ${missing.join(" and ")} ${missing.length > 1 ? "are" : "is"} not set; used the rule interpreter.` : null
+  }
+  if (!(provider in KEY_FOR)) return `AI_PROVIDER "${provider.slice(0, 40)}" is not supported (use anthropic, openai, google, groq or openai-compatible); used the rule interpreter.`
+  const key = KEY_FOR[provider as keyof typeof KEY_FOR]
+  return env(key) ? null : `AI_PROVIDER is ${provider} but ${key} is not set; used the rule interpreter.`
+}
+
+const DEFAULT_TIMEOUT_MS = 35_000
+
+/** The model call timeout: AI_TIMEOUT_MS, default 35 s (structured output with a large schema can take more than 20 s). */
+export function modelTimeoutMs(): number {
+  const value = Number(env("AI_TIMEOUT_MS") ?? DEFAULT_TIMEOUT_MS)
+  return Number.isFinite(value) && value > 0 ? value : DEFAULT_TIMEOUT_MS
+}
+
+/** Why a configured model call failed, for the interpretation card and logs. Never includes secrets or the response body. */
+export function describeModelFailure(error: unknown): string {
+  const name = error instanceof Error ? error.name : ""
+  const status = (error as { statusCode?: number } | null)?.statusCode
+  if (name === "TimeoutError" || name === "AbortError") return `The model did not answer within ${Math.round(modelTimeoutMs() / 1000)} s (AI_TIMEOUT_MS); used the rule interpreter.`
+  if (status === 401 || status === 403) return "The AI provider rejected the API key; used the rule interpreter."
+  if (status === 404) return "The AI provider does not know the model in AI_MODEL; used the rule interpreter."
+  if (status === 429) return "The AI provider rate-limited the request; used the rule interpreter."
+  if (typeof status === "number" && status >= 500) return `The AI provider returned an error (${status}); used the rule interpreter.`
+  if (/NoObjectGenerated|TypeValidation|JSONParse|ZodError/.test(name)) return "The model's answer did not match the intent schema; used the rule interpreter."
+  return `The model call failed (${name || "unknown error"}); used the rule interpreter.`
+}
+
 function describeTools(): string {
   return listTools()
     .map((tool) => {
@@ -124,9 +168,8 @@ export class InterpreterUnavailable extends Error {}
  */
 export async function interpretWithModel(command: string, signal?: AbortSignal, configured?: ConfiguredModel | null): Promise<{ interpretation: Interpretation; label: string }> {
   const config = configured === undefined ? modelConfig() : configured
-  if (!config) throw new InterpreterUnavailable("No model is configured.")
-  const timeoutMs = Number(env("AI_TIMEOUT_MS") ?? 20_000)
-  const timeout = AbortSignal.timeout(Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : 20_000)
+  if (!config) throw new InterpreterUnavailable(modelSetupProblem() ?? "No model is configured.")
+  const timeout = AbortSignal.timeout(modelTimeoutMs())
   const result = await generateText({
     model: config.model,
     system: systemPrompt(),

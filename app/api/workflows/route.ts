@@ -26,6 +26,9 @@ const Body = z.object({
 })
 
 /** Interprets a command and persists the validated plan. Nothing runs until POST /api/workflows/:id/run. */
+/** Interpretation may call a model (AI_TIMEOUT_MS, default 35 s) before planning: leave room for it. */
+export const maxDuration = 60
+
 export const POST = handler("workflows:execute", async ({ request, actor, db }) => {
   const body = await readJson(request, Body)
   if (await hitRateLimit(db, `intent:${actor.id}`, 30, 60_000)) throw new ApiError(429, "rate_limited", "Too many objectives in a minute. Wait a moment and try again.")

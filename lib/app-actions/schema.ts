@@ -110,3 +110,47 @@ export function validateActions(actions: unknown[]): { valid: AppAction[]; rejec
   }
   return { valid, rejected }
 }
+
+/** What one record is called on each page, for "2 orders highlighted". */
+const RECORD_NOUN: Partial<Record<PageId, [string, string]>> = {
+  transactions: ["transaction", "transactions"],
+  customers: ["customer", "customers"],
+  orders: ["order", "orders"],
+  inventory: ["item", "items"],
+  tickets: ["ticket", "tickets"],
+}
+
+const PARAM_LABEL: Record<string, string> = { q: "search", stock: "stock", category: "category", channel: "channel", method: "method", type: "type", segment: "segment", priority: "priority", role: "role", source: "source", action: "action", user: "user" }
+
+/**
+ * A readable description of a navigation, e.g. `Orders (status: pending; 1 order highlighted)`.
+ * Describes what the parameters do, not their keys: "with open, selected" told the user nothing.
+ */
+export function describeNavigation(action: Pick<NavigateAction, "page" | "params">): string {
+  const params = action.params
+  const [one, many] = RECORD_NOUN[action.page] ?? ["record", "records"]
+  const count = (value: string | undefined) => (value ? value.split(",").filter(Boolean) : [])
+  const parts: string[] = []
+  for (const [key, raw] of Object.entries(params)) {
+    if (!raw) continue
+    const value = raw.replaceAll("_", " ").replaceAll(",", ", ")
+    if (key === "status") parts.push(`status: ${value}`)
+    else if (key === "customer") parts.push("one customer's records")
+    else if (key === "report") parts.push("the new report selected")
+    else if (key === "tab") parts.push(`${value} tab`)
+    else if (key === "range") parts.push(`range: ${value}`)
+    else if (key === "workflow") parts.push("this run's entries")
+    else if (key === "run") parts.push("the run opened")
+    else if (key === "q") parts.push(`search: “${raw}”`)
+    else if (PARAM_LABEL[key]) parts.push(`${PARAM_LABEL[key]}: ${value}`)
+  }
+  if (params.from || params.to) parts.push(params.from && params.to ? `from ${params.from} to ${params.to}` : params.from ? `from ${params.from}` : `until ${params.to}`)
+  const selected = count(params.selected)
+  const opened = count(params.open)
+  if (selected.length) {
+    const openedToo = opened.length === 1 && selected.includes(opened[0]!)
+    parts.push(`${selected.length} ${selected.length === 1 ? one : many} highlighted${openedToo ? " and opened" : ""}`)
+    if (opened.length && !openedToo) parts.push(`1 ${one} opened`)
+  } else if (opened.length) parts.push(`1 ${one} opened`)
+  return `${PAGES[action.page].title}${parts.length ? ` (${parts.join("; ")})` : ""}`
+}

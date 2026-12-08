@@ -246,7 +246,7 @@ export function AppearanceSettingsPage() {
       <SettingsCard
         icon={PaletteIcon}
         title="Theme"
-        description="Colours for every surface, chart and status. Each theme brings its own corner radius."
+        description="Colors for every surface, chart and status. Each theme brings its own corner radius."
       >
         <div className="@container/presets flex flex-col gap-5">
           {/* Nine presets: a list on phones, then always three across (stacked tiles while narrow), so no row is left with one. */}
@@ -447,7 +447,7 @@ export function AppearanceSettingsPage() {
           )}
           <Row
             label="Content width"
-            description="Compact centres pages on very wide screens."
+            description="Compact centers pages on very wide screens."
           >
             <Segmented
               aria-label="Content width"

@@ -27,7 +27,7 @@ import { recoveryOptions } from "@/lib/workflow/errors"
 import type { RunCheck, StepVerification } from "@/lib/workflow/events"
 
 import { consumeAutorun } from "./autorun"
-import { stepState, useRunStore, type SimulateMode } from "./run-store"
+import { runProgress, stepState, useRunStore, type SimulateMode } from "./run-store"
 import { RISK_TONE, STEP_STATUS, SUGGESTED_OBJECTIVES, WORKFLOW_STATUS } from "./status"
 import { StepOutput } from "./step-results"
 import type { WorkflowView } from "./types"
@@ -40,6 +40,8 @@ function Composer() {
   const [command, setCommand] = useState(() => params.get("prompt") ?? "")
   const [simulate, setSimulate] = useState<SimulateMode>(() => simulateFromParam(params.get("simulateFailure")))
   const start = useRunStore((state) => state.start)
+  const reset = useRunStore((state) => state.reset)
+  const router = useRouter()
   const phase = useRunStore((state) => state.phase)
   const autoApply = useRunStore((state) => state.autoApply)
   const setAutoApply = useRunStore((state) => state.setAutoApply)
@@ -95,7 +97,19 @@ function Composer() {
               <span className="min-w-0 truncate">
                 Follow-up to <span className="text-foreground">{context.objective}</span>. Commands like “export them” or “cancel the first one” use its results.
               </span>
-              <Button type="button" variant="ghost" size="xs" onClick={() => setDetachedFrom(context.id)}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={() => {
+                  // A fresh start clears the previous run from the screen and the address, not only the follow-up link.
+                  setDetachedFrom(context.id)
+                  reset()
+                  setCommand("")
+                  router.replace("/studio", { scroll: false })
+                  ref.current?.focus()
+                }}
+              >
                 Start fresh
               </Button>
             </div>
@@ -411,6 +425,17 @@ function ConfirmationCard() {
   const confirmation = useRunStore((state) => state.confirmation)
   const decide = useRunStore((state) => state.decide)
   const busy = useRunStore((state) => state.busy)
+  const load = useRunStore((state) => state.load)
+  const workflowId = useRunStore((state) => state.workflow?.id)
+  const expiresAt = confirmation?.expiresAt
+
+  // When the window closes, reload: the server closes the expired approval, so the card does not linger with buttons that can only fail.
+  useEffect(() => {
+    if (!expiresAt || !workflowId) return
+    const timer = window.setTimeout(() => void load(workflowId), Math.max(0, new Date(expiresAt).getTime() - Date.now()) + 1_000)
+    return () => window.clearTimeout(timer)
+  }, [expiresAt, workflowId, load])
+
   if (!confirmation) return null
   const items = ((confirmation.details as { items?: Record<string, unknown>[] } | null)?.items ?? []) as Record<string, unknown>[]
   return (
@@ -463,7 +488,7 @@ function RunCard({ workflow }: { workflow: WorkflowView }) {
   const run = useRunStore((state) => state.run)
   const checks = useRunStore((state) => state.checks) ?? workflow.result?.checks ?? null
   const steps = workflow.plan.steps
-  const done = steps.filter((step) => ["completed", "skipped"].includes(stepState(workflow, live, step.id).status)).length
+  const { done, percent } = runProgress(steps.map((step) => stepState(workflow, live, step.id).status), status)
   const visual = WORKFLOW_STATUS[status]
   const Icon = visual.icon
 
@@ -502,7 +527,7 @@ function RunCard({ workflow }: { workflow: WorkflowView }) {
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <div className="flex items-center gap-3">
-          <Progress value={steps.length ? (done / steps.length) * 100 : 0} className="flex-1" aria-label="Workflow progress" />
+          <Progress value={percent} className="flex-1" aria-label="Workflow progress" />
           <span className="text-sm text-muted-foreground tabular-nums">
             {done}/{steps.length} steps
           </span>

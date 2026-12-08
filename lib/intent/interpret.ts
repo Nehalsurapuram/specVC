@@ -3,7 +3,7 @@ import "server-only"
 import { errorFields, logEvent } from "@/lib/observability/log"
 import { detectInjection, normalizeCommand } from "@/lib/security/injection"
 
-import { interpretWithModel, InterpreterUnavailable, type ConfiguredModel } from "./llm"
+import { describeModelFailure, interpretWithModel, InterpreterUnavailable, modelSetupProblem, type ConfiguredModel } from "./llm"
 import { clarification, interpretWithRules } from "./rules"
 import type { Intent, ProposedStep } from "./schema"
 
@@ -58,8 +58,10 @@ export async function interpret(raw: string, signal?: AbortSignal, options: Inte
     const { interpretation, label } = await interpretWithModel(command, signal, options.model)
     return { command, intent: interpretation.intent, proposedPlan: interpretation.proposedPlan, interpreter: label, fallbackReason: null, injection: null }
   } catch (error) {
-    const reason = error instanceof InterpreterUnavailable ? null : error instanceof Error ? `The model call failed (${error.name}); used the rule interpreter.` : "The model call failed; used the rule interpreter."
-    if (reason) logEvent("warn", "intent.model_fallback", errorFields(error))
+    // No provider asked for (AI_PROVIDER unset or "none") is the deterministic mode, not a failure. A provider
+    // that is set up incompletely, or a call that failed, is shown on the interpretation card and logged.
+    const reason = error instanceof InterpreterUnavailable ? modelSetupProblem() : describeModelFailure(error)
+    if (reason) logEvent("warn", "intent.model_fallback", { reason, ...(error instanceof InterpreterUnavailable ? {} : errorFields(error)) })
     return { command, intent: interpretWithRules(command), proposedPlan: [], interpreter: "rules", fallbackReason: reason, injection: null }
   }
 }

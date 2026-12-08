@@ -2,7 +2,7 @@ import { createHash } from "node:crypto"
 
 import { and, asc, eq, inArray, lt, or } from "drizzle-orm"
 
-import { AppActionSchema, type AppAction } from "@/lib/app-actions/schema"
+import { AppActionSchema, describeNavigation, type AppAction } from "@/lib/app-actions/schema"
 import { writeAudit } from "@/lib/audit"
 import { loadActor } from "@/lib/auth/actor"
 import { logEvent } from "@/lib/observability/log"
@@ -18,6 +18,7 @@ import { needsConfirmation, requiredPermissions, riskFor, type Actor, type AnyTo
 import { runChecks } from "./checks"
 import { backoffDelay, classifyError, WorkflowError, type SerializedError } from "./errors"
 import type { WorkflowEvent } from "./events"
+import { APPROVAL_EXPIRED_MESSAGE, expireStaleApprovals } from "./expiry"
 import { auditTransition } from "./transitions"
 import { resolveRefs } from "./types"
 
@@ -46,11 +47,21 @@ export interface EngineOptions {
   now?: () => Date
   /** How long an approval stays valid. */
   confirmationTtlMs?: number
+  /** False when the browser will not apply navigation and filters (the Studio toggle is off). Default true. */
+  applyActions?: boolean
   /** A "running" workflow whose last update is older than this can be reclaimed (crashed process). */
   staleAfterMs?: number
 }
 
 const CONFIRMATION_TTL_MS = 30 * 60_000
+
+/** The summary of a UI step whose actions the browser will not apply. */
+export function unappliedSummary(actions: AppAction[], applied: string): string {
+  const navigation = actions.find((action) => action.type === "navigate")
+  if (navigation) return `Did not open ${describeNavigation(navigation)}: updating the app is turned off. Use the link to open it.`
+  if (actions.some((action) => action.type === "dashboard")) return "Did not change the Overview: updating the app is turned off."
+  return applied
+}
 const STALE_AFTER_MS = 2 * 60_000
 /** Pause before the single re-read when a postcondition disagrees (read-after-write lag). */
 const REREAD_DELAY_MS = 300
@@ -378,16 +389,18 @@ class Run {
         })
         this.actions.push(...actions)
         this.outputs.set(step.stepKey, output)
+        // With "Update the app as the workflow runs" off the browser does not navigate, so the step must not claim it did.
+        const summary = tool.kind === "ui" && this.options.applyActions === false ? unappliedSummary(actions, effects.summary) : effects.summary
         const durationMs = Date.now() - started
         const verificationJson = verification ? { ok: true, message: verification.message, field: verification.field, expected: verification.expected, actual: verification.actual, rechecked: verification.rechecked } : null
         this.unverifiedWrites.delete(step.id)
         await this.setStep(
           step,
-          { status: "completed", output: { ...output, _summary: effects.summary }, verification: verificationJson, error: null, completedAt: this.now(), durationMs },
-          { summary: effects.summary, verification: verificationJson }
+          { status: "completed", output: { ...output, _summary: summary }, verification: verificationJson, error: null, completedAt: this.now(), durationMs },
+          { summary, verification: verificationJson }
         )
         for (const action of actions) this.emit({ type: "action", workflowId: this.workflow.id, stepKey: step.stepKey, action })
-        await this.log("info", "step.completed", `${step.title}: ${effects.summary}`, step)
+        await this.log("info", "step.completed", `${step.title}: ${summary}`, step)
         await this.audit(step, {
           action: tool.kind === "write" ? "record.updated" : "tool.executed",
           status: "success",
@@ -609,6 +622,9 @@ export async function runWorkflow(db: Database, actor: Actor, workflowId: string
 
 /** Approves or rejects a pending confirmation. Approval makes the workflow runnable again. */
 export async function decideConfirmation(db: Database, actor: Actor, workflowId: string, confirmationId: string, decision: "approved" | "rejected", now = new Date()) {
+  await loadOwned(db, actor, workflowId)
+  // A decision that arrives after the window closes the run instead of leaving it waiting for ever.
+  if (await expireStaleApprovals(db, now, { workflowId })) throw new WorkflowError("precondition_failed", APPROVAL_EXPIRED_MESSAGE)
   const workflow = await loadOwned(db, actor, workflowId)
   const [confirmation] = await db.select().from(t.confirmations).where(and(eq(t.confirmations.id, confirmationId), eq(t.confirmations.workflowId, workflowId)))
   if (!confirmation) throw new WorkflowError("not_found", "Confirmation not found.")
