@@ -1,5 +1,6 @@
 import { ORDER_STATUSES, TICKET_PRIORITIES, TICKET_STATUSES, type RiskLevel } from "@/lib/db/schema"
 
+import { amountIn, categoryIn, channelsIn, countryIn, paymentMethodsIn, segmentsIn } from "./conditions"
 import { EMPTY_FILTERS, type DateRange, type Intent, type IntentFilters, type IntentModule, type IntentOperation } from "./schema"
 
 /**
@@ -52,16 +53,21 @@ function parseCount(text: string): number | null {
 const ORDER_REF = /\b(SO-\d{3,8})\b/i
 
 const NAME = "([A-Z][\\p{Ll}'-]+(?:\\s+[A-Z][\\p{Ll}'-]+)?)"
-const NOT_NAMES = new Set(["Cancel", "Mark", "Set", "Change", "Update", "Move", "The", "This", "That", "Order", "Orders", "Please", "Ship", "Fail"])
+const NOT_NAMES = new Set(["Cancel", "Mark", "Set", "Change", "Update", "Move", "The", "This", "That", "Order", "Orders", "Please", "Ship", "Fail", "Show", "Find", "List", "Get", "Give", "Display", "Which", "What", "All", "Export", "Me"])
 
-/** A capitalized customer name in "Ravi's order" or "the order for Ravi Patel". Matched literally; resolved by a lookup tool later. */
-export function customerNameIn(command: string): string | null {
-  const possessive = command.match(new RegExp(`${NAME}['’]s\\s+(?:\\w+\\s+){0,2}orders?\\b`, "u"))
-  const prepositional = command.match(new RegExp(`\\borders?\\s+(?:for|of|from|placed\\s+by)\\s+${NAME}`, "u"))
+/**
+ * A capitalized customer name in "Ravi's order", "the order for Ravi Patel" or
+ * "transactions for Harbor Logistics". Matched literally; resolved to one
+ * customer by the lookup tool later, never guessed. Countries are not names.
+ */
+export function customerNameIn(command: string, nouns = "orders?"): string | null {
+  const possessive = command.match(new RegExp(`${NAME}['’]s\\s+(?:\\w+\\s+){0,2}(?:${nouns})\\b`, "u"))
+  const prepositional = command.match(new RegExp(`\\b(?:${nouns})\\s+(?:\\w+\\s+){0,2}?(?:for|of|from|placed\\s+by|by)\\s+${NAME}`, "u"))
   // A sentence-initial verb is capitalized too ("Cancel Ravi's order"): drop leading command words.
   const words = (possessive?.[1] ?? prepositional?.[1] ?? "").trim().split(/\s+/).filter(Boolean)
   while (words.length && NOT_NAMES.has(words[0])) words.shift()
-  return words.length ? words.join(" ").slice(0, 60) : null
+  const name = words.join(" ").slice(0, 60)
+  return name && !countryIn(name) && !categoryIn(name).known ? name : null
 }
 const TICKET_REF = /\b(TCK-\d{3,8})\b/i
 
@@ -213,11 +219,11 @@ export function interpretWithRules(command: string): Intent {
   if (restock || /\blow[-\s](stock|inventory)\b|\b(running|run)\s+(low|out)\b|\bout\s+of\s+stock\b/.test(text)) {
     const createTasks = restock && /\b(create|make|open|raise|add|generate|schedule)\b|\btasks?\b/.test(text)
     return build({
-      objective: createTasks ? "Find products with low inventory and create restocking tasks" : "Find products with low inventory",
+      objective: `${createTasks ? "Find products with low inventory and create restocking tasks" : "Find products with low inventory"}${categoryIn(command).known ? ` in ${categoryIn(command).known}` : ""}`,
       module: "inventory",
       operation: "search",
       additionalOperations: createTasks ? ["create"] : wantsExport ? ["export"] : [],
-      filters: { lowStockOnly: true },
+      filters: { lowStockOnly: true, category: categoryIn(command).known },
       expectedOutput: createTasks ? "confirmation" : "records",
       constraints: createTasks ? ["One restock task per product; skip products that already have an open restock task"] : [],
       requiredPermissions: createTasks ? ["inventory:read", "tasks:create", "inventory:write"] : ["inventory:read"],
@@ -245,13 +251,13 @@ export function interpretWithRules(command: string): Intent {
   if (/\breport\b/.test(text) && /\b(generate|create|build|make|prepare|produce|run)\b|\bmonthly\b|\bsales\b/.test(text)) {
     const period = /\b(last|previous|past)\s+month\b/.test(text) ? "last_month" : "this_month"
     return build({
-      objective: `Generate the monthly sales report for ${period === "last_month" ? "last month" : "this month"}${wantsExport ? " and export the orders as CSV" : ""}`,
+      objective: `Generate the monthly sales report for ${period === "last_month" ? "last month" : "this month"}${wantsExport ? " and export it as CSV" : ""}`,
       module: "reports",
       operation: "report",
       additionalOperations: wantsExport ? ["export"] : [],
       filters: { dateRange: { preset: period, from: null, to: null } },
       expectedOutput: "report",
-      requiredPermissions: wantsExport ? ["reports:generate", "data:export", "orders:read"] : ["reports:generate"],
+      requiredPermissions: wantsExport ? ["reports:generate", "reports:read", "data:export"] : ["reports:generate"],
       riskLevel: "low",
       confidence: 0.9,
     })
@@ -272,13 +278,17 @@ export function interpretWithRules(command: string): Intent {
         confidence: 0.9,
       })
     }
-    const statuses = ORDER_STATUSES.filter((status) => new RegExp(`\\b${status}\\b`).test(text) || (status === "failed" && /\bfail(ing|ures?)?\b/.test(text)))
+    const statuses = ORDER_STATUSES.filter((status) => new RegExp(`\\b${status}\\b`).test(text) || (status === "failed" && /\b(fail(ing|ures?)?|unsuccessful)\b/.test(text)))
+    const channels = channelsIn(text)
+    const customer = customerNameIn(command)
+    const amount = amountIn(command)
     return build({
-      objective: `Show ${statuses.length ? statuses.join(" and ") + " " : ""}orders${dateRange ? "" : ""}${wantsExport ? " and export them as CSV" : ""}`,
+      objective: `Show ${statuses.length ? statuses.join(" and ") + " " : ""}${channels.length ? channels.join("/") + " channel " : ""}orders${customer ? ` for ${customer}` : ""}${wantsExport ? " and export them as CSV" : ""}`,
       module: "orders",
       operation: "search",
       additionalOperations: wantsExport ? ["export"] : [],
-      filters: { status: statuses.length ? statuses : null, dateRange },
+      entities: customer ? [{ type: "customer", reference: customer }] : [],
+      filters: { status: statuses.length ? statuses : null, dateRange, channel: channels.length ? channels : null, minAmountCents: amount?.minAmountCents ?? null, maxAmountCents: amount?.maxAmountCents ?? null },
       limit: count,
       expectedOutput: wantsExport ? "csv" : "records",
       requiredPermissions: wantsExport ? ["orders:read", "data:export"] : ["orders:read"],
@@ -289,7 +299,8 @@ export function interpretWithRules(command: string): Intent {
 
   // --- Customers with unresolved tickets / tickets ---------------------------
   const ticketsMentioned = /\b(tickets?|support|complaints?|cases?)\b/.test(text)
-  if (/\b(customers?|clients?|accounts?)\b/.test(text) && ticketsMentioned) {
+  const ticketPriorities = TICKET_PRIORITIES.filter((priority) => new RegExp(`\\b${priority}\\b`).test(text))
+  if (/\b(customers?|clients?|accounts?)\b/.test(text) && ticketsMentioned && !(ticketPriorities.length && /\btickets?\b/.test(text))) {
     return build({
       objective: "Find customers with unresolved support tickets",
       module: "customers",
@@ -303,14 +314,16 @@ export function interpretWithRules(command: string): Intent {
     })
   }
   if (ticketsMentioned && /\b(find|show|list|which|what|open|unresolved|urgent|high|pending)\b/.test(text) && !/\b(go\s+to|navigate)\b/.test(text)) {
-    const priorities = TICKET_PRIORITIES.filter((priority) => new RegExp(`\\b${priority}\\b`).test(text))
+    const priorities = ticketPriorities
+    const customer = customerNameIn(command, "tickets?|cases?|complaints?")
     const unresolved = /\b(unresolved|open|outstanding|pending|active)\b/.test(text)
     const statuses = TICKET_STATUSES.filter((status) => status !== "open" && new RegExp(`\\b${status.replace("_", "[ _]")}\\b`).test(text))
     return build({
-      objective: `Find ${unresolved ? "unresolved " : ""}${priorities.length ? priorities.join("/") + " priority " : ""}support tickets`,
+      objective: `Find ${unresolved ? "unresolved " : ""}${priorities.length ? priorities.join("/") + " priority " : ""}support tickets${customer ? ` for ${customer}` : ""}`,
       module: "tickets",
       operation: "search",
       additionalOperations: wantsExport ? ["export"] : [],
+      entities: customer ? [{ type: "customer", reference: customer }] : [],
       filters: { status: unresolved ? ["unresolved"] : statuses.length ? statuses : null, priority: priorities.length ? priorities : null },
       expectedOutput: wantsExport ? "csv" : "records",
       requiredPermissions: wantsExport ? ["tickets:read", "data:export"] : ["tickets:read"],
@@ -322,7 +335,7 @@ export function interpretWithRules(command: string): Intent {
   // --- Transactions ------------------------------------------------------------
   if (/\b(transactions?|payments?|charges?|refunds?)\b/.test(text)) {
     const statuses = (["failed", "succeeded", "pending", "refunded"] as const).filter((status) =>
-      status === "failed" ? /\b(fail\w*|declined|unsuccessful)\b/.test(text) : status === "succeeded" ? /\b(succeeded|successful|completed|paid)\b/.test(text) : new RegExp(`\\b${status}\\b`).test(text)
+      status === "failed" ? /\b(fail\w*|declined|unsuccessful|bounced?|rejected)\b/.test(text) : status === "succeeded" ? /\b(succeeded|successful|completed|paid)\b/.test(text) : new RegExp(`\\b${status}\\b`).test(text)
     )
     const investigate = /\b(why|analy[sz]e|investigate|explain|causes?|reasons?|breakdown|patterns?)\b/.test(text)
     if (investigate && statuses.includes("failed")) {
@@ -337,12 +350,16 @@ export function interpretWithRules(command: string): Intent {
         confidence: 0.88,
       })
     }
+    const methods = paymentMethodsIn(text)
+    const customer = customerNameIn(command, "transactions?|payments?|charges?|refunds?")
+    const amount = amountIn(command)
     return build({
-      objective: `Find ${statuses.length ? statuses.join(" and ") + " " : ""}transactions${dateRange ? "" : ""}${wantsExport ? " and export them as CSV" : ""}`,
+      objective: `Find ${statuses.length ? statuses.join(" and ") + " " : ""}${methods.length ? methods.join("/").replace("_", " ") + " " : ""}transactions${customer ? ` for ${customer}` : ""}${wantsExport ? " and export them as CSV" : ""}`,
       module: "transactions",
       operation: "search",
       additionalOperations: wantsExport ? ["export"] : [],
-      filters: { status: statuses.length ? [...statuses] : null, dateRange },
+      entities: customer ? [{ type: "customer", reference: customer }] : [],
+      filters: { status: statuses.length ? [...statuses] : null, dateRange, method: methods.length ? methods : null, minAmountCents: amount?.minAmountCents ?? null, maxAmountCents: amount?.maxAmountCents ?? null },
       expectedOutput: wantsExport ? "csv" : "records",
       requiredPermissions: wantsExport ? ["transactions:read", "data:export"] : ["transactions:read"],
       riskLevel: "low",
@@ -357,7 +374,7 @@ export function interpretWithRules(command: string): Intent {
       module: "customers",
       operation: "search",
       additionalOperations: wantsExport ? ["export"] : [],
-      filters: { status: /\bat[-\s]risk\b/.test(text) ? ["at_risk"] : /\bchurn/.test(text) ? ["churned"] : null },
+      filters: { status: /\bat[-\s]risk\b/.test(text) ? ["at_risk"] : /\bchurn/.test(text) ? ["churned"] : null, segment: segmentsIn(text).length ? segmentsIn(text) : null },
       expectedOutput: wantsExport ? "csv" : "records",
       requiredPermissions: ["customers:read"],
       riskLevel: "low",

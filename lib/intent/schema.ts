@@ -42,6 +42,12 @@ export const IntentFiltersSchema = z.object({
   lowStockOnly: z.boolean().nullable(),
   minAmountCents: z.number().int().min(0).nullable(),
   maxAmountCents: z.number().int().min(0).nullable(),
+  /** Transactions: payment method (card, bank_transfer, wallet). */
+  method: z.array(z.string().min(1).max(20)).max(3).nullable(),
+  /** Orders: sales channel (web, mobile, partner, sales). */
+  channel: z.array(z.string().min(1).max(20)).max(4).nullable(),
+  /** Customers: segment (enterprise, mid_market, smb). */
+  segment: z.array(z.string().min(1).max(20)).max(3).nullable(),
 })
 
 export const IntentSchema = z.object({
@@ -80,6 +86,9 @@ export const EMPTY_FILTERS: IntentFilters = {
   lowStockOnly: null,
   minAmountCents: null,
   maxAmountCents: null,
+  method: null,
+  channel: null,
+  segment: null,
 }
 
 /**
@@ -89,7 +98,7 @@ export const EMPTY_FILTERS: IntentFilters = {
  * Either is merged into the original intent and the same workflow is re-planned.
  */
 export const ClarificationOptionSchema = z.object({ label: z.string().min(1).max(160), value: z.string().min(1).max(80) })
-export const CLARIFICATION_FIELDS = ["objective", "order", "status", "dateRange", "filters", "confirm", "details"] as const
+export const CLARIFICATION_FIELDS = ["objective", "order", "customer", "status", "dateRange", "filters", "conditions", "confirm", "details"] as const
 export const ClarificationSchema = z.object({
   needed: z.literal(true),
   question: z.string().min(1).max(400),

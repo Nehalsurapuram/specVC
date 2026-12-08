@@ -5,12 +5,10 @@ import { buildPlan, optimize, validateSteps } from "@/lib/planner"
 import { detectInjection, normalizeCommand } from "@/lib/security/injection"
 import { resolveRefs } from "@/lib/workflow/types"
 
-const NOW = new Date("2026-12-06T12:00:00Z")
-
 function plan(command: string) {
   const intent = interpretWithRules(normalizeCommand(command))
   expect(intent.needsClarification, intent.clarificationQuestion ?? "").toBe(false)
-  return buildPlan(intent, [], NOW).plan
+  return buildPlan(intent, []).plan
 }
 
 describe("rule interpreter", () => {
@@ -90,10 +88,10 @@ describe("planner", () => {
   it("validates a model proposal and uses it when no template applies", () => {
     const intent = { ...interpretWithRules("Find all failed transactions from the last seven days."), module: "dashboard" as const, operation: "navigate" as const, filters: { ...interpretWithRules("x").filters, search: null, dateRange: null } , objective: "do something custom" }
     const proposed = [{ id: "s1", tool: "checkInventory", inputJson: '{"lowStockOnly":true}', dependsOn: [], reason: "custom" }]
-    const result = buildPlan(intent, proposed, NOW)
+    const result = buildPlan(intent, proposed)
     expect(result.plan.source).toBe("llm")
     expect(result.plan.before).toEqual({ steps: 1, depth: 1 })
-    expect(() => buildPlan(intent, [{ id: "s1", tool: "deleteEverything", inputJson: "{}", dependsOn: [], reason: "" }], NOW)).toThrow()
+    expect(() => buildPlan(intent, [{ id: "s1", tool: "deleteEverything", inputJson: "{}", dependsOn: [], reason: "" }])).toThrow()
   })
 
   it("removes duplicate reads and redundant navigations", () => {
@@ -115,7 +113,7 @@ describe("planner", () => {
       { id: "s2", tool: "checkInventory", inputJson: '{"lowStockOnly":true}', dependsOn: ["s1"], reason: "" },
       { id: "s3", tool: "navigateToPage", inputJson: '{"page":"inventory","params":{}}', dependsOn: ["s2"], reason: "" },
     ]
-    const { plan } = buildPlan(intent, proposed, NOW)
+    const { plan } = buildPlan(intent, proposed)
     expect(plan.before).toEqual({ steps: 3, depth: 3 })
     expect(plan.steps).toHaveLength(2)
     expect(plan.depth).toBe(2)

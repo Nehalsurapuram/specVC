@@ -7,7 +7,7 @@ import { WorkflowsPage } from "@/features/workflows/workflows-page"
 import { can } from "@/lib/auth/actor"
 import { requirePage } from "@/lib/auth/guard"
 import { getDb } from "@/lib/db"
-import { templateSummaries } from "@/lib/metrics/templates"
+import { completedRunCount, templateSummaries } from "@/lib/metrics/templates"
 
 export const metadata: Metadata = { title: "Workflows" }
 
@@ -17,10 +17,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const requested = Array.isArray(raw) ? raw[0] : raw
   const tab = WORKFLOW_TABS.find((value) => value === requested) ?? "templates"
   const scopeAll = can(actor, "workflows:read_all")
-  const templates = await templateSummaries(await getDb(), new Date(), scopeAll ? null : actor.id)
+  const db = await getDb()
+  const [templates, allCompletedRuns] = await Promise.all([templateSummaries(db, new Date(), scopeAll ? null : actor.id), completedRunCount(db, scopeAll ? null : actor.id)])
   return (
     <Suspense>
-      <WorkflowsPage tab={tab} templates={templates} toolGroups={toolDocsByModule()} scopeAll={scopeAll} />
+      <WorkflowsPage tab={tab} templates={templates} toolGroups={toolDocsByModule()} scopeAll={scopeAll} allCompletedRuns={allCompletedRuns} />
     </Suspense>
   )
 }

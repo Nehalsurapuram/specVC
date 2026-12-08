@@ -109,7 +109,7 @@ function Reports() {
           </nav>
           <div className="min-w-0">
             {report ? (
-              <ReportView key={report.id} report={report} />
+              <ReportView key={report.id} report={report} canExport={can("data:export")} />
             ) : single.isError ? (
               <SheetError error={single.error} onRetry={() => single.refetch()} />
             ) : (

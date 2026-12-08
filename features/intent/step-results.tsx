@@ -252,6 +252,7 @@ export function StepOutput({ step }: { step: StepView }) {
         </Button>
       ) : null
     case "exportCSV":
+    case "exportReportCSV":
       return (
         <div className="flex flex-wrap items-center gap-3 text-sm">
           <span>

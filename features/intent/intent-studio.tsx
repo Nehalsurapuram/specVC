@@ -26,6 +26,7 @@ import { efficiencyFor } from "@/lib/metrics/manual-cost"
 import { recoveryOptions } from "@/lib/workflow/errors"
 import type { RunCheck, StepVerification } from "@/lib/workflow/events"
 
+import { sentence } from "./text"
 import { consumeAutorun } from "./autorun"
 import { runProgress, stepState, useRunStore, type SimulateMode } from "./run-store"
 import { RISK_TONE, STEP_STATUS, SUGGESTED_OBJECTIVES, WORKFLOW_STATUS } from "./status"
@@ -551,7 +552,7 @@ function RunCard({ workflow }: { workflow: WorkflowView }) {
                   {state.durationMs !== null && state.status === "completed" && <span className="text-xs text-muted-foreground tabular-nums">{formatNumber(state.durationMs)} ms</span>}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {step.reason}. Expected: {step.expectedResult}.{step.dependsOn.length ? ` Waits for ${step.dependsOn.join(", ").toUpperCase()}.` : ""}
+                  {sentence(step.reason)} Expected: {sentence(step.expectedResult)}{step.dependsOn.length ? ` Waits for ${step.dependsOn.join(", ").toUpperCase()}.` : ""}
                 </p>
                 {state.status === "retrying" && state.error && (
                   <p className="text-xs text-warning-foreground dark:text-warning">
@@ -562,7 +563,7 @@ function RunCard({ workflow }: { workflow: WorkflowView }) {
                 {state.summary && state.status !== "failed" && <p className="text-sm">{state.summary}</p>}
                 {state.status === "verifying" && !state.verification && <p className="text-xs text-muted-foreground">Re-reading the record to confirm the change…</p>}
                 {state.verification && <StepVerificationLine verification={state.verification} />}
-                {stored?.status === "completed" && stored.output && <StepOutput step={stored} />}
+                {(stored?.status === "completed" || stored?.status === "skipped") && stored.output && <StepOutput step={stored} />}
               </li>
             )
           })}

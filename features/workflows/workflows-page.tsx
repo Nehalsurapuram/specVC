@@ -12,7 +12,7 @@ import { ToolsTab } from "./tools-tab"
 import type { WorkflowsTab } from "./tabs"
 import { WorkflowTabs } from "./workflow-tabs"
 
-export function WorkflowsPage({ tab, templates, toolGroups, scopeAll }: { tab: WorkflowsTab; templates: TemplateSummary[]; toolGroups: { module: string; tools: ToolDoc[] }[]; scopeAll: boolean }) {
+export function WorkflowsPage({ tab, templates, toolGroups, scopeAll, allCompletedRuns }: { tab: WorkflowsTab; templates: TemplateSummary[]; toolGroups: { module: string; tools: ToolDoc[] }[]; scopeAll: boolean; allCompletedRuns: number }) {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -29,6 +29,7 @@ export function WorkflowsPage({ tab, templates, toolGroups, scopeAll }: { tab: W
         efficiency={
           <EfficiencyTab
             scopeAll={scopeAll}
+            allCompletedRuns={allCompletedRuns}
             items={templates.map((template) => ({
               id: template.baseline.id,
               title: template.baseline.title,

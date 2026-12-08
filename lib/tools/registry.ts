@@ -2,7 +2,7 @@ import { getCustomerDetails, searchSupportTickets, updateTicketStatus } from "./
 import { checkInventory, compareProducts, createRestockTask } from "./inventory"
 import { analyzeFailedOrders, searchOrders, updateOrderStatus } from "./orders"
 import { lookupCustomers, readRecords } from "./records"
-import { exportCSV, generateReport } from "./reports"
+import { exportCSV, exportReportCSV, generateReport } from "./reports"
 import { analyzeFailedTransactions, filterTransactions, searchTransactions } from "./transactions"
 import type { AnyTool } from "./types"
 import { navigateToPage, updateDashboardFilters } from "./ui"
@@ -26,6 +26,7 @@ const TOOLS: AnyTool[] = [
   updateTicketStatus,
   generateReport,
   exportCSV,
+  exportReportCSV,
   navigateToPage,
   updateDashboardFilters,
   readRecords,

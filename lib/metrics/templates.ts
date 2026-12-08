@@ -103,7 +103,7 @@ export async function templateSummaries(db: Database, now: Date, scopeUserId: st
       let plan: Plan | null = null
       let planError: string | null = null
       try {
-        plan = buildPlan(intent, [], now).plan
+        plan = buildPlan(intent, []).plan
       } catch (error) {
         planError = error instanceof PlanError ? error.message : "The planner could not build a plan for this example."
       }
@@ -120,4 +120,18 @@ export async function templateSummaries(db: Database, now: Date, scopeUserId: st
       }
     })
   )
+}
+
+/**
+ * Every completed run in scope, as Execution History counts them. The
+ * Efficiency tab measures only the completed runs that match one of its
+ * listed objectives, so it states both numbers rather than leaving the
+ * difference unexplained.
+ */
+export async function completedRunCount(db: Database, scopeUserId: string | null): Promise<number> {
+  const [row] = await db
+    .select({ runs: sql<number>`count(*)::int` })
+    .from(t.workflows)
+    .where(and(eq(t.workflows.status, "completed"), scopeUserId ? eq(t.workflows.userId, scopeUserId) : undefined))
+  return row?.runs ?? 0
 }

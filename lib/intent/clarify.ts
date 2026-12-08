@@ -4,6 +4,7 @@ import { ORDER_STATUSES } from "@/lib/db/schema"
 import { getTool } from "@/lib/tools/registry"
 import { requiredPermissions, type Actor } from "@/lib/tools/types"
 
+import { reportPeriodIn, unappliedConditions } from "./conditions"
 import { resolveDateRange } from "./dates"
 import { isUnsupported } from "./rules"
 import type { Clarification, ClarificationField, DateRange, Intent, IntentPatch } from "./schema"
@@ -17,7 +18,11 @@ import { suggestIntents } from "./suggest"
  * b. a required parameter is missing (an export of a large set with no filter);
  * c. a period is ambiguous ("last month": the calendar month or 30 days?) and it
  *    affects a write or an export;
- * d. the interpretation's confidence is below the threshold.
+ * d. the interpretation's confidence is below the threshold;
+ * e. a report period other than this month or last month (reports cover one calendar month);
+ * f. a condition no registered tool can apply (an amount, a country, a segment
+ *    outside Customers...): asked about, never silently dropped;
+ * g. a customer named in a search: resolved to exactly one customer id.
  *
  * Unsupported requests get three suggested objectives from the tool registry.
  * Fields the user already answered are not asked again.
@@ -73,9 +78,10 @@ export function writePermission(intent: Intent): Permission | null {
 
 const AMBIGUOUS_MONTH = /\b(last|past|previous)\s+month\b/i
 
-export async function resolveIntent(intent: Intent, ctx: ResolveContext): Promise<Resolved> {
+export async function resolveIntent(original: Intent, ctx: ResolveContext): Promise<Resolved> {
+  let intent = original
   const lookups: Resolved["lookups"] = []
-  const done = (clarification: Clarification | null = null, resolutions: Record<string, IntentPatch> = {}, next: Intent = intent): Resolved => ({ intent: next, clarification, resolutions, lookups })
+  const done = (clarification: Clarification | null = null, resolutions: Record<string, IntentPatch> = {}, next?: Intent): Resolved => ({ intent: next ?? intent, clarification, resolutions, lookups })
   const answered = new Set(ctx.answered)
 
   // Unsupported: refuse, and offer three things the registry can do for this role.
@@ -97,6 +103,68 @@ export async function resolveIntent(intent: Intent, ctx: ResolveContext): Promis
       return done(clarification, resolutions)
     }
     return done({ needed: true, question, field: intent.module === "orders" && intent.operation === "update" ? "order" : "details", options: [] })
+  }
+
+  // (e) Reports cover one calendar month. A named month maps to this or last month; any other period is asked about.
+  if (intent.module === "reports") {
+    const named = reportPeriodIn(ctx.command, ctx.now)
+    const preset = intent.filters.dateRange?.preset ?? null
+    const label = (offset: number) => new Date(Date.UTC(ctx.now.getUTCFullYear(), ctx.now.getUTCMonth() + offset, 1)).toLocaleString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })
+    const unsupported = named.other ?? (preset && preset !== "this_month" && preset !== "last_month" ? preset.replaceAll("_", " ") : null)
+    if (unsupported && !named.preset && !answered.has("dateRange")) {
+      const option = (value: "this_month" | "last_month", text: string) => ({ label: text, value, patch: { filters: { dateRange: { preset: value, from: null, to: null } } } })
+      const { clarification, resolutions } = ask(`Sales reports cover one calendar month, so "${unsupported}" cannot be reported on as asked. Nothing was run. Which month do you want?`, "dateRange", [option("this_month", `This month (${label(0)}, month to date)`), option("last_month", `Last month (${label(-1)})`)])
+      return done(clarification, resolutions)
+    }
+    const period = named.preset ?? (preset === "last_month" ? "last_month" : "this_month")
+    if (period !== preset) {
+      const objective = intent.objective.replace(/\b(this|last) month\b/, period === "last_month" ? "last month" : "this month")
+      intent = { ...intent, objective, filters: { ...intent.filters, dateRange: { preset: period, from: null, to: null } } }
+    }
+  }
+
+  // (f) A condition the plan would not apply: ask before running a broader query than the one requested.
+  const unapplied = unappliedConditions(ctx.command, intent)
+  if (unapplied.length) {
+    const list = unapplied.map((condition) => condition.phrase).join("; ")
+    if (!answered.has("conditions")) {
+      const suggestions = suggestIntents(ctx.command, ctx.actor.permissions, 2).filter((suggestion) => suggestion !== intent.objective)
+      const { clarification, resolutions } = ask(
+        `I can't apply ${unapplied.length === 1 ? "this condition" : "these conditions"} with the registered tools: ${list}. Running without ${unapplied.length === 1 ? "it" : "them"} would return more records than you asked for, so nothing was run yet.`,
+        "conditions",
+        [
+          { label: `Run "${intent.objective}" without: ${list}`, value: "without-conditions", patch: { confirm: true } },
+          ...suggestions.map((suggestion, index) => ({ label: suggestion, value: `suggestion-${index + 1}`, patch: { command: suggestion } })),
+        ]
+      )
+      return done(clarification, resolutions)
+    }
+    // The user chose to run without them: say so in the objective and constraints, so the result is never read as filtered.
+    const note = `Not applied (no tool supports it): ${list}`
+    if (!intent.constraints.includes(note)) {
+      intent = { ...intent, objective: `${intent.objective} (without: ${list})`.slice(0, 300), constraints: [...intent.constraints, note.slice(0, 160)].slice(-6) }
+    }
+  }
+
+  // (g) A customer named in a search ("Ravi Patel's orders"): one customer id, or a question.
+  const named = intent.entities.find((entity) => entity.type === "customer")
+  if (named && intent.operation !== "update" && ["orders", "transactions", "tickets"].includes(intent.module) && !/^cus_[a-z0-9]{3,32}$/.test(named.reference)) {
+    const found = await readTool<{ matches: { customerId: string; name: string; company: string }[] }>(ctx, "lookupCustomers", { name: named.reference.slice(0, 60) })
+    if (found) lookups.push({ tool: "lookupCustomers", input: { name: named.reference }, matches: found.matches.length })
+    const matches = found?.matches ?? []
+    const withId = (id: string) => [...intent.entities.filter((entity) => entity.type !== "customer"), { type: "customer" as const, reference: id }]
+    if (matches.length === 1) {
+      intent = { ...intent, entities: withId(matches[0].customerId), objective: intent.objective.includes(matches[0].name) ? intent.objective : `${intent.objective} (${matches[0].name})`.slice(0, 300) }
+    } else if (matches.length === 0) {
+      return done({ needed: true, question: found ? `No customer matches "${named.reference}". Which customer do you mean? Give their name as it appears on the Customers page.` : "Your role cannot look up customers by name. Open the customer's record and filter from there.", field: "customer", options: [] })
+    } else {
+      const { clarification, resolutions } = ask(
+        `${matches.length} customers match "${named.reference}". Which one?`,
+        "customer",
+        matches.slice(0, 6).map((match) => ({ label: `${match.name} (${match.company})`, value: match.customerId, patch: { entities: [{ type: "customer", reference: match.customerId }] } }))
+      )
+      return done(clarification, resolutions)
+    }
   }
 
   // (a) A customer named instead of an order: resolve the name to exactly one open order.
@@ -224,7 +292,12 @@ export function patchFromText(field: ClarificationField, text: string, parseDate
       return range ? { filters: { dateRange: range } } : null
     }
     case "confirm":
-      return /^\s*(yes|yep|yeah|correct|right|confirm|ok(ay)?)\b/.test(lower) ? { confirm: true } : null
+    case "conditions":
+      return /^\s*(yes|yep|yeah|correct|right|confirm|ok(ay)?|run\s+(it\s+)?without)\b/.test(lower) ? { confirm: true } : null
+    case "customer": {
+      const id = text.match(/\bcus_[a-z0-9]{3,32}\b/)?.[0]
+      return id ? { entities: [{ type: "customer", reference: id }] } : null
+    }
     default:
       return null
   }

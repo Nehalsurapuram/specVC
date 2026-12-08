@@ -55,6 +55,11 @@ export interface EngineOptions {
 
 const CONFIRMATION_TTL_MS = 30 * 60_000
 
+/** Why a UI step was skipped: its only effect is navigation or filters, and the browser will not apply them. Null when the step still did something. */
+export function unappliedReason(actions: AppAction[]): string | null {
+  return actions.some((action) => action.type === "navigate" || action.type === "dashboard") && !actions.some((action) => action.type === "download") ? "auto_navigation_off" : null
+}
+
 /** The summary of a UI step whose actions the browser will not apply. */
 export function unappliedSummary(actions: AppAction[], applied: string): string {
   const navigation = actions.find((action) => action.type === "navigate")
@@ -387,13 +392,22 @@ class Run {
           const parsed = AppActionSchema.safeParse(action)
           return parsed.success ? [parsed.data] : []
         })
-        this.actions.push(...actions)
         this.outputs.set(step.stepKey, output)
-        // With "Update the app as the workflow runs" off the browser does not navigate, so the step must not claim it did.
-        const summary = tool.kind === "ui" && this.options.applyActions === false ? unappliedSummary(actions, effects.summary) : effects.summary
+        // With "Update the app as the workflow runs" off the browser does not navigate, so the step must not claim it did:
+        // it is recorded as skipped, with the reason, in the step, the log and the audit trail.
+        const notApplied = tool.kind === "ui" && this.options.applyActions === false
+        const summary = notApplied ? unappliedSummary(actions, effects.summary) : effects.summary
         const durationMs = Date.now() - started
         const verificationJson = verification ? { ok: true, message: verification.message, field: verification.field, expected: verification.expected, actual: verification.actual, rechecked: verification.rechecked } : null
         this.unverifiedWrites.delete(step.id)
+        const skipReason = notApplied ? unappliedReason(actions) : null
+        if (skipReason) {
+          await this.setStep(step, { status: "skipped", output: { ...output, _summary: summary, _skipped: skipReason }, error: null, completedAt: this.now(), durationMs }, { summary })
+          await this.log("info", "step.skipped", `${step.title}: ${summary}`, step, { reason: skipReason })
+          await this.audit(step, { action: "step.skipped", status: "cancelled", permissionDecision: "allowed", confirmationStatus: "not_required", params: { ...input, skippedBecause: "Updating the app is turned off in the Studio (auto-navigation off)." }, durationMs })
+          return null
+        }
+        this.actions.push(...actions)
         await this.setStep(
           step,
           { status: "completed", output: { ...output, _summary: summary }, verification: verificationJson, error: null, completedAt: this.now(), durationMs },

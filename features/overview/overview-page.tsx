@@ -18,6 +18,7 @@ import type { WorkflowStatus } from "@/lib/db/schema"
 import { formatDurationMs } from "@/lib/metrics/format"
 import { RoverStage } from "@/features/landing-3d/rover-stage"
 import { workflowCaption } from "@/features/overview/workflow-caption"
+import { PresentationNote, PresentationToggle } from "@/features/overview/presentation-toggle"
 import { KpiStrip, LatestTransactionsWidget, MiniArea, MonthlyRevenueArea, RecognisedRevenueWidget, RevenueByChannelWidget } from "@/features/overview/revenue-pulse"
 import { HEATMAP_DAYS, HEATMAP_HOURS, type DashboardData, type LatestTransaction } from "@/lib/queries/dashboard"
 import { cn } from "@/lib/utils"
@@ -298,7 +299,7 @@ function WorkflowsWidget({ data, access }: { data: DashboardData; access: Overvi
   return (
     <Widget>
       <WidgetHeader
-        title="AI workflow runs"
+        title="Intent workflow runs"
         icon={BotIcon}
         menu={
           <>
@@ -314,7 +315,7 @@ function WorkflowsWidget({ data, access }: { data: DashboardData; access: Overvi
       <WidgetValue
         value={formatNumber(w.runs)}
         delta={null}
-        caption={w.runs === 0 ? `None started, ${data.rangeLabel.toLowerCase()}` : workflowCaption(data.rangeLabel, w)}
+        caption={`${w.runs === 0 ? `None started, ${data.rangeLabel.toLowerCase()}` : workflowCaption(data.rangeLabel, w)}${data.runsSince ? " (presentation mode)" : ""}`}
       />
       {w.runsAllTime === 0 ? (
         <div className="flex flex-1 flex-col items-start justify-end gap-2 px-(--card-spacing) text-xs text-muted-foreground">
@@ -491,18 +492,22 @@ function RecentRunsWidget({ data, access }: { data: DashboardData; access: Overv
   return (
     <Widget className="gap-0 xl:col-span-2">
       <WidgetHeader
-        title="Recent AI activity"
+        title="Recent intent activity"
         icon={HistoryIcon}
         action={
-          data.recent.length > 0 && access.runWorkflows ? (
-            <Link href="/history" className={buttonVariants({ variant: "ghost", size: "sm" })}>
-              History
-            </Link>
-          ) : undefined
+          <div className="flex items-center gap-1">
+            <PresentationToggle since={data.runsSince} />
+            {data.recent.length > 0 && access.runWorkflows && (
+              <Link href="/history" className={buttonVariants({ variant: "ghost", size: "sm" })}>
+                History
+              </Link>
+            )}
+          </div>
         }
       />
+      {data.runsSince && <PresentationNote since={data.runsSince} />}
       {data.recent.length === 0 ? (
-        <p className="px-(--card-spacing) py-6 text-sm text-muted-foreground">No runs yet.</p>
+        <p className="px-(--card-spacing) py-6 text-sm text-muted-foreground">{data.runsSince ? "No runs since presentation mode started." : "No runs yet."}</p>
       ) : (
         <ul className="mt-2 flex flex-col border-t">
           {data.recent.map((run) => {
@@ -516,6 +521,10 @@ function RecentRunsWidget({ data, access }: { data: DashboardData; access: Overv
                 ) : (
                   <span className="min-w-0 flex-1 truncate text-sm">{run.command}</span>
                 )}
+                {/* Which interpreter read the command: a rule-based run is never labelled as AI. */}
+                <span className="shrink-0 text-xs text-muted-foreground" title={run.interpreter === "rules" ? "Read by the deterministic rule interpreter" : `Read by ${run.interpreter.replace(/^llm:/, "")}`}>
+                  {run.interpreter === "rules" ? "Rules" : "Model"}
+                </span>
                 <StatusBadge tone={visual.tone}>{visual.label}</StatusBadge>
               </li>
             )
@@ -566,7 +575,7 @@ export function OverviewPage({ data, access, transactions }: { data: DashboardDa
         ["Low-stock products", data.stock.low],
         ["Out-of-stock products", data.stock.out],
         ["Active customers", data.header.activeCustomers],
-        [`AI workflow runs (${data.rangeLabel})`, data.workflows.runs],
+        [`Intent workflow runs (${data.rangeLabel})${data.runsSince ? " since presentation mode started" : ""}`, data.workflows.runs],
         ...data.revenue.history.map((row) => [`Revenue ${row.month} (USD)`, (row.cents / 100).toFixed(2)] as [string, string]),
       ]
     )

@@ -8,8 +8,8 @@ import { applyPatch, patchFromText, resolveIntent, writePermission, type Resolve
 import { interpretInContext } from "@/lib/intent/contextual"
 import type { InterpretOptions, InterpretResult } from "@/lib/intent/interpret"
 import { isUnsupported, parseDateRange } from "@/lib/intent/rules"
-import { IntentSchema, type Clarification, type ClarificationField, type Intent, type IntentPatch } from "@/lib/intent/schema"
-import { buildPlan, missingPlanPermissions, PlanError } from "@/lib/planner"
+import { EMPTY_FILTERS, IntentSchema, type Clarification, type ClarificationField, type Intent, type IntentPatch } from "@/lib/intent/schema"
+import { buildPlan, intendedRisk, missingPlanPermissions, PlanError } from "@/lib/planner"
 import { newId } from "@/lib/queries/common"
 import { getTool } from "@/lib/tools/registry"
 import type { Actor } from "@/lib/tools/types"
@@ -62,6 +62,14 @@ interface Decision {
  * permission check runs on the server for every planned step. Nothing executes.
  */
 async function decide(db: Database, actor: Actor, interpreted: InterpretResult, now: Date, answered: ClarificationField[]): Promise<Decision> {
+  const decision = await decideStatus(db, actor, interpreted, now, answered)
+  // No steps yet (a question, a refusal, a denial before planning): the run still carries the risk of what it
+  // would do, from the registry, so a clarification about "Cancel Ravi's order" is shown as high risk throughout.
+  if (decision.plan.steps.length === 0 && !interpreted.injection) decision.plan = { ...decision.plan, riskLevel: intendedRisk(decision.intent) }
+  return decision
+}
+
+async function decideStatus(db: Database, actor: Actor, interpreted: InterpretResult, now: Date, answered: ClarificationField[]): Promise<Decision> {
   const none: Resolved = { intent: interpreted.intent, clarification: null, resolutions: {}, lookups: [] }
   const base = { plan: EMPTY_PLAN, denied: [], discardedProposal: null, planIssues: [], resolved: none, errorKind: null }
 
@@ -86,7 +94,7 @@ async function decide(db: Database, actor: Actor, interpreted: InterpretResult, 
   let plan = EMPTY_PLAN
   let discardedProposal: string[] | null = null
   try {
-    const built = buildPlan(intent, interpreted.proposedPlan, now)
+    const built = buildPlan(intent, interpreted.proposedPlan)
     plan = built.plan
     discardedProposal = built.discardedProposal
   } catch (error) {
@@ -271,7 +279,8 @@ export async function answerClarification(db: Database, actor: Actor, workflowId
   let interpreted: InterpretResult
   if (patch && !patch.command) {
     // The stored intent without the bookkeeping fields (Zod drops unknown keys).
-    const intent = IntentSchema.parse(stored)
+    // Runs stored before a filter field existed lack it: fill the gaps with null.
+    const intent = IntentSchema.parse({ ...stored, filters: { ...EMPTY_FILTERS, ...stored.filters } })
     interpreted = { command: workflow.command, intent: applyPatch(intent, patch), proposedPlan: [], interpreter: workflow.interpreter, fallbackReason: null, injection: null, followUp: stored.followUp ?? null }
   } else {
     // A suggested objective replaces the command; other free text is added to it and interpreted again.

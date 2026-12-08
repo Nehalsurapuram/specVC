@@ -1,9 +1,10 @@
 "use client"
 
-import { InfoIcon } from "lucide-react"
+import { DownloadIcon, InfoIcon } from "lucide-react"
 
 import { TrendBars } from "@/components/chronicle/charts"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { formatDate, formatMoney, formatNumber, formatPercent, formatRelative } from "@/kit/data/format"
 import { Widget, WidgetHeader, WidgetValue } from "@/kit/widgets/widget"
@@ -26,13 +27,22 @@ export function asSalesReport(data: unknown): SalesReportData | null {
 const day = (value: string) => `${value}T12:00:00.000Z`
 const compact = (cents: number) => formatMoney(cents, { compact: true })
 
-export function ReportView({ report }: { report: Report }) {
+export function ReportView({ report, canExport = false }: { report: Report; canExport?: boolean }) {
   const data = asSalesReport(report.data)
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h2 className="font-heading text-xl font-semibold tracking-tight">{report.title}</h2>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <h2 className="font-heading text-xl font-semibold tracking-tight">{report.title}</h2>
+          {/* The server checks data:export and reports:read again, and refuses a report whose totals do not add up. */}
+          {canExport && data && (
+            <Button variant="outline" size="sm" render={<a href={`/api/export/report?id=${encodeURIComponent(report.id)}`} download />} nativeButton={false}>
+              <DownloadIcon data-icon="inline-start" />
+              Download CSV
+            </Button>
+          )}
+        </div>
         <p className="text-sm text-muted-foreground">
           {formatDate(report.periodStart)} to {formatDate(new Date(new Date(report.periodEnd).getTime() - 1))} · generated {formatRelative(report.createdAt)} by {report.createdByName}
           {report.workflowId && " from a workflow"}

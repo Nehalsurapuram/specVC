@@ -33,6 +33,7 @@ export const TOOL_MANUAL_COST: Record<string, ManualCost> = {
   updateTicketStatus: { clicks: 6, page: "tickets", path: "search (1), open the ticket (1), status menu (1), choose (1), confirm (1), reopen to check (1)" },
   generateReport: { clicks: 4, page: "reports", path: "new report (1), type (1), period (1), generate (1)" },
   exportCSV: { clicks: 2, page: null, path: "export (1), save the file (1)" },
+  exportReportCSV: { clicks: 2, page: "reports", path: "download CSV (1), save the file (1)" },
   navigateToPage: { clicks: 0, page: null, path: "counted as the page visit" },
   updateDashboardFilters: { clicks: 1, page: "overview", path: "range picker (1)" },
   readRecords: { clicks: 2, page: null, path: "refresh and reopen the record (2)" },

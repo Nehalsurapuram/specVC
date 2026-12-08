@@ -69,13 +69,16 @@ export interface DashboardData {
   attention: { id: string; name: string; sku: string; category: string; available: number; reorderPoint: number; state: string; openRestockTasks: number }[]
   heatmap: { values: number[][]; total: number; weekdayShare: number | null }
   recent: RecentRun[]
+  /** Presentation mode: workflow widgets count only runs started at or after this time (ISO). */
+  runsSince: string | null
 }
 
 export const HEATMAP_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const
 /** Two-hour blocks across the working day the orders arrive in (UTC). */
 export const HEATMAP_HOURS = ["6–8", "8–10", "10–12", "12–14", "14–16", "16–18", "18–20", "20–22"] as const
 
-export async function dashboardData(db: Database, range: OverviewRange, now: Date, scopeUserId: string | null): Promise<DashboardData> {
+export async function dashboardData(db: Database, range: OverviewRange, now: Date, scopeUserId: string | null, options: { runsSince?: Date | null } = {}): Promise<DashboardData> {
+  const runsSince = options.runsSince && options.runsSince.getTime() <= now.getTime() ? options.runsSince : null
   const today = startOfUtcDay(now)
   const thisMonth = monthStart(now)
   const lastMonth = monthStart(now, -1)
@@ -177,14 +180,14 @@ export async function dashboardData(db: Database, range: OverviewRange, now: Dat
       .from(t.orders)
       .where(gte(t.orders.createdAt, new Date(today.getTime() - 27 * DAY)))
       .groupBy(sql`1`, sql`2`),
-    workflowMetrics(db, period, scopeUserId),
+    workflowMetrics(db, period, scopeUserId, runsSince),
     db
       .select({ day: sql<string>`to_char(${t.workflows.createdAt} at time zone 'UTC', 'YYYY-MM-DD')`, value: count() })
       .from(t.workflows)
-      .where(and(scopeUserId ? eq(t.workflows.userId, scopeUserId) : undefined, gte(t.workflows.createdAt, new Date(today.getTime() - 6 * DAY))))
+      .where(and(scopeUserId ? eq(t.workflows.userId, scopeUserId) : undefined, gte(t.workflows.createdAt, new Date(today.getTime() - 6 * DAY)), runsSince ? gte(t.workflows.createdAt, runsSince) : undefined))
       .groupBy(sql`1`)
       .orderBy(asc(sql`1`)),
-    recentRuns(db, scopeUserId, 5),
+    recentRuns(db, scopeUserId, 5, runsSince),
     db
       .select({ day: sql<string>`to_char(${t.orders.createdAt} at time zone 'UTC', 'YYYY-MM-DD')`, cents: sql<number>`sum(${t.orders.totalCents})::float` })
       .from(t.orders)
@@ -296,6 +299,7 @@ export async function dashboardData(db: Database, range: OverviewRange, now: Dat
     attention: attention.slice(0, 6).map((item) => ({ id: item.id, name: item.name, sku: item.sku, category: item.category, available: item.available, reorderPoint: item.reorderPoint, state: item.stockState, openRestockTasks: item.openRestockTasks })),
     heatmap: { values, total: heatTotal, weekdayShare: heatTotal ? weekday / heatTotal : null },
     recent,
+    runsSince: runsSince?.toISOString() ?? null,
   }
 }
 

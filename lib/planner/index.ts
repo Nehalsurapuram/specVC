@@ -2,7 +2,6 @@ import type { PageId } from "@/lib/app-actions/schema"
 import { PAGE_IDS } from "@/lib/app-actions/schema"
 import type { Permission } from "@/lib/auth/permissions"
 import type { RiskLevel } from "@/lib/db/schema"
-import { resolveDateRange } from "@/lib/intent/dates"
 import type { Intent, ProposedStep } from "@/lib/intent/schema"
 import { getTool } from "@/lib/tools/registry"
 import { needsConfirmation, requiredPermissions, riskFor, type Actor, type AnyTool } from "@/lib/tools/types"
@@ -93,11 +92,22 @@ const ORDER_STATUSES = ["pending", "processing", "shipped", "delivered", "cancel
 const TICKET_STATUSES = ["open", "in_progress", "waiting", "resolved", "closed", "unresolved"] as const
 const TICKET_PRIORITIES = ["low", "medium", "high", "urgent"] as const
 
+const TXN_METHODS = ["card", "bank_transfer", "wallet"] as const
+const ORDER_CHANNELS = ["web", "mobile", "partner", "sales"] as const
+const CUSTOMER_SEGMENTS = ["enterprise", "mid_market", "smb"] as const
+
+/** A customer the resolver settled to one record id (lib/intent/clarify.ts). A name alone is never used as a filter. */
+function resolvedCustomerId(intent: Intent): string | null {
+  const reference = intent.entities.find((entity) => entity.type === "customer")?.reference ?? ""
+  return /^cus_[a-z0-9]{3,32}$/.test(reference) ? reference : null
+}
+
 /** The shortest known plan for an intent, or null when no template applies. */
-export function templatePlan(intent: Intent, now: Date): DraftStep[] | null {
+export function templatePlan(intent: Intent): DraftStep[] | null {
   const f = intent.filters
   const dateRange = f.dateRange
   const exporting = has(intent, "export")
+  const customerId = resolvedCustomerId(intent)
 
   switch (intent.module) {
     case "transactions": {
@@ -108,7 +118,7 @@ export function templatePlan(intent: Intent, now: Date): DraftStep[] | null {
           { id: "s2", tool: "filterTransactions", input: { status: ["failed"], dateRange }, dependsOn: [], reason: "Show the failed transactions on the Transactions page" },
         ]
       }
-      const filters = { status, dateRange, search: f.search }
+      const filters = { status, method: statuses(f.method, TXN_METHODS), dateRange, customerId, search: f.search }
       const steps: DraftStep[] = [
         { id: "s1", tool: "searchTransactions", input: { ...filters, limit: intent.limit ?? 200 }, dependsOn: [], reason: "Find the matching transactions" },
         { id: "s2", tool: "filterTransactions", input: filters, dependsOn: [], reason: "Apply the same filters on the Transactions page" },
@@ -134,7 +144,7 @@ export function templatePlan(intent: Intent, now: Date): DraftStep[] | null {
       }
       const status = statuses(f.status, ORDER_STATUSES)
       const steps: DraftStep[] = [
-        { id: "s1", tool: "searchOrders", input: { status, dateRange, search: f.search, limit: intent.limit ?? 200 }, dependsOn: [], reason: "Find the matching orders" },
+        { id: "s1", tool: "searchOrders", input: { status, channel: statuses(f.channel, ORDER_CHANNELS), customerId, dateRange, search: f.search, limit: intent.limit ?? 200 }, dependsOn: [], reason: "Find the matching orders" },
         { id: "s2", tool: "navigateToPage", input: { page: "orders", params: { $ref: "s1.params" } }, dependsOn: ["s1"], reason: "Show them on the Orders page with the same filters" },
       ]
       if (exporting) steps.push({ id: "s3", tool: "exportCSV", input: { resource: "orders", params: { $ref: "s1.params" } }, dependsOn: ["s1"], reason: "Export the same orders as CSV" })
@@ -160,8 +170,9 @@ export function templatePlan(intent: Intent, now: Date): DraftStep[] | null {
           { id: "s3", tool: "navigateToPage", input: { page: "inventory", params: { tab: "tasks" } }, dependsOn: ["s2"], reason: "Show the new restock tasks" }
         )
       } else {
-        steps.push({ id: "s2", tool: "navigateToPage", input: { page: "inventory", params: { stock: "low,out" } }, dependsOn: [], reason: "Show low-stock products in Inventory" })
-        if (exporting) steps.push({ id: "s3", tool: "exportCSV", input: { resource: "inventory", params: { stock: "low,out" } }, dependsOn: [], reason: "Export the low-stock list as CSV" })
+        const params: Record<string, string> = f.category ? { stock: "low,out", category: f.category } : { stock: "low,out" }
+        steps.push({ id: "s2", tool: "navigateToPage", input: { page: "inventory", params }, dependsOn: [], reason: "Show low-stock products in Inventory" })
+        if (exporting) steps.push({ id: "s3", tool: "exportCSV", input: { resource: "inventory", params }, dependsOn: [], reason: "Export the low-stock list as CSV" })
       }
       return steps
     }
@@ -179,6 +190,8 @@ export function templatePlan(intent: Intent, now: Date): DraftStep[] | null {
       const params: Record<string, string> = {}
       const customerStatus = (f.status ?? []).filter((value) => ["active", "at_risk", "churned"].includes(value))
       if (customerStatus.length) params.status = customerStatus.join(",")
+      const segment = statuses(f.segment, CUSTOMER_SEGMENTS)
+      if (segment.length) params.segment = segment.join(",")
       if (f.search) params.q = f.search
       const steps: DraftStep[] = [{ id: "s1", tool: "navigateToPage", input: { page: "customers", params }, dependsOn: [], reason: "Show the customers" }]
       if (exporting) steps.push({ id: "s2", tool: "exportCSV", input: { resource: "customers", params }, dependsOn: [], reason: "Export the list as CSV" })
@@ -199,8 +212,9 @@ export function templatePlan(intent: Intent, now: Date): DraftStep[] | null {
       const params: Record<string, string> = {}
       if (status.length) params.status = status.join(",")
       if (priority.length) params.priority = priority.join(",")
+      if (customerId) params.customer = customerId
       const steps: DraftStep[] = [
-        { id: "s1", tool: "searchSupportTickets", input: { status, priority, search: f.search, limit: intent.limit ?? 200 }, dependsOn: [], reason: "Find the matching tickets" },
+        { id: "s1", tool: "searchSupportTickets", input: { status, priority, customerId, search: f.search, limit: intent.limit ?? 200 }, dependsOn: [], reason: "Find the matching tickets" },
         { id: "s2", tool: "navigateToPage", input: { page: "tickets", params }, dependsOn: [], reason: "Show them on the Support Tickets page" },
       ]
       if (exporting) steps.push({ id: "s3", tool: "exportCSV", input: { resource: "tickets", params }, dependsOn: [], reason: "Export the tickets as CSV" })
@@ -213,10 +227,8 @@ export function templatePlan(intent: Intent, now: Date): DraftStep[] | null {
         { id: "s1", tool: "generateReport", input: { type: "monthly_sales", period }, dependsOn: [], reason: "Aggregate the month's orders into a saved sales report" },
         { id: "s2", tool: "navigateToPage", input: { page: "reports", params: { report: { $ref: "s1.reportId" } } }, dependsOn: ["s1"], reason: "Open the new report" },
       ]
-      if (exporting) {
-        const range = resolveDateRange({ preset: period, from: null, to: null }, now)
-        steps.push({ id: "s3", tool: "exportCSV", input: { resource: "orders", params: { from: range.fromDay, to: range.toDay } }, dependsOn: [], reason: "Export the month's orders as CSV" })
-      }
+      // "Export it as CSV": the report itself, from the stored figures, once its totals check out.
+      if (exporting) steps.push({ id: "s3", tool: "exportReportCSV", input: { reportId: { $ref: "s1.reportId" } }, dependsOn: ["s1"], reason: "Download the saved report as CSV" })
       return steps
     }
 
@@ -229,6 +241,29 @@ export function templatePlan(intent: Intent, now: Date): DraftStep[] | null {
     }
   }
   return null
+}
+
+/**
+ * The risk of what an objective would do, before there is a plan (while a
+ * question about the record or a detail is open, or after a denial). Taken
+ * from the registry's tool metadata for the intended action, never from the
+ * model's advisory riskLevel: "Cancel Ravi's order" is high risk while the
+ * server is still asking which order. An update whose target status is not
+ * known yet takes the highest risk any status could have.
+ */
+export function intendedRisk(intent: Intent): RiskLevel {
+  if (intent.operation === "update" && (intent.module === "orders" || intent.module === "tickets")) {
+    const tool = getTool(intent.module === "orders" ? "updateOrderStatus" : "updateTicketStatus")
+    if (!tool) return "high"
+    const targets = intent.targetStatus ? [intent.targetStatus] : intent.module === "orders" ? [...ORDER_STATUSES] : [...TICKET_STATUSES]
+    return maxRisk(targets.map((status) => riskFor(tool, { status })))
+  }
+  const steps = templatePlan(intent)
+  if (!steps) return "low"
+  return maxRisk(steps.map((step) => {
+    const tool = getTool(step.tool)
+    return tool ? riskFor(tool, step.input) : "high"
+  }))
 }
 
 // ---------------------------------------------------------------------------
@@ -423,8 +458,8 @@ export interface BuiltPlan {
   discardedProposal: string[] | null
 }
 
-export function buildPlan(intent: Intent, proposed: ProposedStep[], now: Date): BuiltPlan {
-  const template = templatePlan(intent, now)
+export function buildPlan(intent: Intent, proposed: ProposedStep[]): BuiltPlan {
+  const template = templatePlan(intent)
   let drafts: DraftStep[]
   let source: Plan["source"]
   let discardedProposal: string[] | null = null

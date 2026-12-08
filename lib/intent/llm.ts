@@ -152,6 +152,7 @@ Rules:
 - Use null for any filter that the user did not state. Date presets: today, yesterday, last_7_days, last_30_days, last_90_days, this_month, last_month, custom (with from/to as YYYY-MM-DD).
 - For navigation requests, set module "dashboard", operation "navigate" and filters.search to one page id: ${PAGE_IDS.join(", ")}.
 - "Unresolved" support tickets means status open, in progress or waiting; use filters.status ["unresolved"].
+- Keep every condition the user stated: amounts in minAmountCents/maxAmountCents, payment method, order channel, customer segment, product category, a named customer as an entity of type "customer" (by name; the server looks it up). Never drop a condition to make a plan fit; the server asks the user about any condition no tool can apply.
 
 Plan (proposedPlan): the shortest sequence of registered tools that achieves the objective, at most 6 steps. Step ids are s1, s2, ... inputJson is a JSON object string valid for the tool's input schema. To pass an earlier step's output, use {"$ref": "s1.<outputField>"} (the step must be listed in dependsOn); "*" maps over arrays ("s1.products.*.id"); add "join": "," to turn an array into a page parameter string. Steps without dependencies run in parallel. Do not add steps that were not asked for. Prefer one navigation step at the end so the user sees the result on the real page.
 
@@ -179,4 +180,25 @@ export async function interpretWithModel(command: string, signal?: AbortSignal, 
     maxRetries: 1,
   })
   return { interpretation: InterpretationSchema.parse(result.output), label: config.label }
+}
+
+/**
+ * The interpreter configuration for /api/health: which provider was asked
+ * for, whether its key and model are present, and the setup problem in words.
+ * Names environment variables, never their values.
+ */
+export function interpreterDiagnostics(): { active: string; requestedProvider: string; configured: boolean; model: string | null; keyVariable: string | null; keyPresent: boolean | null; timeoutMs: number; problem: string | null } {
+  const requested = (env("AI_PROVIDER") ?? "none").toLowerCase()
+  const config = modelConfig()
+  const keyVariable = requested === "openai-compatible" ? "AI_API_KEY" : requested in KEY_FOR ? KEY_FOR[requested as keyof typeof KEY_FOR] : null
+  return {
+    active: config ? config.label : "rules",
+    requestedProvider: requested.slice(0, 40),
+    configured: config !== null,
+    model: config?.modelId ?? null,
+    keyVariable,
+    keyPresent: keyVariable ? Boolean(env(keyVariable)) : null,
+    timeoutMs: modelTimeoutMs(),
+    problem: requested === "none" ? "AI_PROVIDER is not set, so every objective is read by the rule interpreter. Set AI_PROVIDER and the provider's API key to enable model interpretation." : modelSetupProblem(),
+  }
 }

@@ -20,7 +20,7 @@ export interface EfficiencyItem extends EfficiencyInput {
 
 const one = (value: number | null) => (value === null ? "—" : value.toFixed(1).replace(/\.0$/, ""))
 
-export function EfficiencyTab({ items, scopeAll }: { items: EfficiencyItem[]; scopeAll: boolean }) {
+export function EfficiencyTab({ items, scopeAll, allCompletedRuns }: { items: EfficiencyItem[]; scopeAll: boolean; allCompletedRuns?: number }) {
   const rows = efficiencyRows(items)
   const totals = efficiencyTotals(rows)
   const commands = new Map(items.map((item) => [item.id, item.command]))
@@ -57,7 +57,15 @@ export function EfficiencyTab({ items, scopeAll }: { items: EfficiencyItem[]; sc
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <StatCard label="Reduction in user interactions" value={totals.reduction === null ? "—" : formatPercent(totals.reduction)} hint={totals.completedRuns ? `${formatNumber(totals.intentInteractions)} measured vs ${formatNumber(totals.manualInteractions)} by hand, across ${formatNumber(totals.completedRuns)} runs` : "No completed runs yet"} />
-        <StatCard label="Completed runs measured" value={formatNumber(totals.completedRuns)} hint={`${formatNumber(totals.measuredObjectives)} of ${formatNumber(rows.length)} objectives have runs`} />
+        <StatCard
+          label="Completed runs measured"
+          value={formatNumber(totals.completedRuns)}
+          hint={
+            allCompletedRuns === undefined
+              ? `${formatNumber(totals.measuredObjectives)} of ${formatNumber(rows.length)} objectives have runs`
+              : `Of ${formatNumber(allCompletedRuns)} completed runs in Execution History. Only runs of the ${formatNumber(rows.length)} listed objectives have a manual baseline to compare with; the other ${formatNumber(Math.max(allCompletedRuns - totals.completedRuns, 0))} (other objectives, follow-ups) are not measured here.`
+          }
+        />
         <StatCard label="Average execution time" value={formatDurationMs(totals.averageDurationMs) ?? "—"} hint="Start to finish, run-weighted" />
         <StatCard label="Backend actions" value={formatNumber(totals.backendActions)} hint="Tool executions in measured runs, retries included" />
         <StatCard label="Recovered failures" value={formatNumber(totals.recoveredSteps + totals.recoveredRuns)} hint={`${formatNumber(totals.recoveredSteps)} by automatic retry, ${formatNumber(totals.recoveredRuns)} after a user retry`} />

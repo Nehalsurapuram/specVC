@@ -225,10 +225,15 @@ export interface WorkflowMetrics {
 
 const FINISHED = ["completed", "failed", "cancelled", "rolled_back"]
 
-export async function workflowMetrics(db: Database, period: OverviewPeriod, scopeUserId: string | null): Promise<WorkflowMetrics> {
+/**
+ * Workflow figures for the Overview. `runsSince` is presentation mode: only runs
+ * started after it are counted (earlier test runs are hidden from the dashboard
+ * only; Execution History and the audit trail keep every run).
+ */
+export async function workflowMetrics(db: Database, period: OverviewPeriod, scopeUserId: string | null, runsSince: Date | null = null): Promise<WorkflowMetrics> {
   // Approvals nobody decided in time are closed first, so "awaiting approval" counts only live ones.
   await expireStaleApprovals(db, new Date(), { userId: scopeUserId })
-  const scope = scopeUserId ? eq(t.workflows.userId, scopeUserId) : undefined
+  const scope = and(scopeUserId ? eq(t.workflows.userId, scopeUserId) : undefined, runsSince ? gte(t.workflows.createdAt, runsSince) : undefined)
   const inRange = and(scope, gte(t.workflows.createdAt, period.start), lt(t.workflows.createdAt, period.end))
   const [totals] = await db
     .select({
@@ -268,14 +273,16 @@ export interface RecentRun {
   status: string
   createdAt: Date
   userName: string
+  /** "rules" or "llm:<provider>:<model>": which interpreter read the command. */
+  interpreter: string
 }
 
-export async function recentRuns(db: Database, scopeUserId: string | null, limit = 6): Promise<RecentRun[]> {
+export async function recentRuns(db: Database, scopeUserId: string | null, limit = 6, runsSince: Date | null = null): Promise<RecentRun[]> {
   return db
-    .select({ id: t.workflows.id, command: t.workflows.command, status: t.workflows.status, createdAt: t.workflows.createdAt, userName: t.users.name })
+    .select({ id: t.workflows.id, command: t.workflows.command, status: t.workflows.status, createdAt: t.workflows.createdAt, userName: t.users.name, interpreter: t.workflows.interpreter })
     .from(t.workflows)
     .innerJoin(t.users, eq(t.users.id, t.workflows.userId))
-    .where(scopeUserId ? eq(t.workflows.userId, scopeUserId) : undefined)
+    .where(and(scopeUserId ? eq(t.workflows.userId, scopeUserId) : undefined, runsSince ? gte(t.workflows.createdAt, runsSince) : undefined))
     .orderBy(desc(t.workflows.createdAt))
     .limit(limit)
 }

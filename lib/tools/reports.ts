@@ -5,7 +5,7 @@ import { PAGES } from "@/lib/app-actions/schema"
 import * as t from "@/lib/db/schema"
 import { newId } from "@/lib/queries/common"
 import { countExport, EXPORT_LIMIT, EXPORT_RESOURCES, EXPORTS } from "@/lib/queries/exports"
-import { monthPeriod, salesReport } from "@/lib/queries/reports"
+import { getReport, monthPeriod, reportCsvRows, reportFilename, reportProblems, salesReport } from "@/lib/queries/reports"
 import { DEFAULT_RETRY, WorkflowError } from "@/lib/workflow/errors"
 
 import { money, plural, RecordId } from "./shared"
@@ -112,5 +112,41 @@ export const exportCSV = defineTool({
     const total = await countExport(ctx.db, input.resource, params)
     const ok = Math.min(total, EXPORT_LIMIT) === output.rowCount
     return { ok, expected: output.rowCount, actual: total, message: ok ? `The export matches ${plural(total, "record")}.` : "The record count changed while the export was prepared." }
+  },
+})
+
+export const exportReportCSV = defineTool({
+  name: "exportReportCSV",
+  example: "Generate a monthly sales report and export it as CSV.",
+  title: "Export a report as CSV",
+  description: "Prepares a CSV download of one saved report (summary, channels, daily trend, top products) after checking that its stored totals add up.",
+  module: "reports",
+  inputSchema: z.object({ reportId: RecordId }),
+  outputSchema: z.object({ url: z.string(), filename: z.string(), rowCount: z.number(), reportId: z.string() }),
+  permissions: ["reports:read", "data:export"],
+  risk: "low",
+  kind: "ui",
+  requiresConfirmation: false,
+  retry: DEFAULT_RETRY,
+  timeoutMs: 10_000,
+  expectedResult: () => "A CSV file of the saved report",
+  async execute(input, ctx) {
+    const report = await getReport(ctx.db, input.reportId)
+    if (!report) throw new WorkflowError("not_found", `No saved report ${input.reportId}.`)
+    const problems = reportProblems(report.data)
+    if (problems.length) throw new WorkflowError("verification_failed", `The report cannot be exported: ${problems.join(" ")}`)
+    const rowCount = reportCsvRows(report).length - 1
+    const filename = reportFilename(report)
+    const url = `/api/export/report?id=${report.id}`
+    return {
+      output: { url, filename, rowCount, reportId: report.id },
+      effects: { summary: `Prepared ${filename} with ${plural(rowCount, "row")}.`, actions: [{ type: "download", url, filename }] },
+    }
+  },
+  async verify(input, output, ctx) {
+    const report = await getReport(ctx.db, input.reportId)
+    const rows = report && !reportProblems(report.data).length ? reportCsvRows(report).length - 1 : 0
+    const ok = rows > 0 && rows === output.rowCount
+    return { ok, expected: output.rowCount, actual: rows, message: ok ? `The CSV has ${plural(rows, "row")} and the report's totals add up.` : "The saved report changed or no longer adds up." }
   },
 })

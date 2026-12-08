@@ -136,3 +136,53 @@ export async function salesReport(db: Database, start: Date, end: Date, label: s
 }
 
 export { REVENUE_STATUSES }
+
+/** Problems that make a stored sales report unsafe to export: missing sections or totals that do not add up. */
+export function reportProblems(data: unknown): string[] {
+  if (!data || typeof data !== "object") return ["The report has no stored figures."]
+  const value = data as Partial<SalesReportData>
+  const problems: string[] = []
+  if (typeof value.revenueCents !== "number" || typeof value.orders !== "number") problems.push("Revenue or order totals are missing.")
+  if (!Array.isArray(value.byDay) || !Array.isArray(value.byChannel) || !Array.isArray(value.topProducts)) problems.push("A breakdown section is missing.")
+  if (problems.length) return problems
+  const dayRevenue = value.byDay!.reduce((sum, row) => sum + row.revenueCents, 0)
+  const dayOrders = value.byDay!.reduce((sum, row) => sum + row.orders, 0)
+  const channelRevenue = value.byChannel!.reduce((sum, row) => sum + row.revenueCents, 0)
+  if (dayRevenue !== value.revenueCents) problems.push(`Daily revenue adds up to ${dayRevenue} cents, not the stored total of ${value.revenueCents}.`)
+  if (dayOrders !== value.orders) problems.push(`Daily orders add up to ${dayOrders}, not the stored total of ${value.orders}.`)
+  if (channelRevenue !== value.revenueCents) problems.push(`Channel revenue adds up to ${channelRevenue} cents, not the stored total of ${value.revenueCents}.`)
+  return problems
+}
+
+const usd = (cents: number) => (cents / 100).toFixed(2)
+
+/**
+ * A stored monthly sales report as CSV rows (header first): one table with a
+ * Section column, so the summary, channels, days and top products open as a
+ * single sheet. Figures come from the stored report, never recomputed.
+ */
+export function reportCsvRows(report: Pick<ReportRecord, "title" | "data">): string[][] {
+  const data = report.data as SalesReportData
+  const rows: string[][] = [["Section", "Item", "Orders", "Units", "Revenue (USD)", "Value"]]
+  const summary = (item: string, value: string, orders = "", revenue = "") => rows.push(["Summary", item, orders, "", revenue, value])
+  summary("Report", report.title)
+  summary("Period", data.period.label)
+  summary("Revenue", usd(data.revenueCents), String(data.orders), usd(data.revenueCents))
+  summary("Average order (USD)", usd(data.averageOrderCents))
+  summary("Previous period revenue (USD)", usd(data.previousRevenueCents))
+  summary("Revenue change", data.revenueChange === null ? "n/a" : `${(data.revenueChange * 100).toFixed(1)}%`)
+  summary("Failed orders", String(data.failedOrders))
+  summary("Cancelled orders", String(data.cancelledOrders))
+  summary("Refunds (USD)", usd(data.refundsCents))
+  summary("Failed payments", String(data.failedPayments))
+  summary("Payment success rate", data.paymentSuccessRate === null ? "n/a" : `${(data.paymentSuccessRate * 100).toFixed(1)}%`)
+  summary("Month to date", data.partial ? "yes" : "no")
+  for (const row of data.byChannel) rows.push(["Channel", row.channel, String(row.orders), "", usd(row.revenueCents), ""])
+  for (const row of data.byDay) rows.push(["Day", row.day, String(row.orders), "", usd(row.revenueCents), ""])
+  for (const row of data.topProducts) rows.push(["Top product", `${row.name} (${row.sku})`, "", String(row.unitsSold), usd(row.revenueCents), ""])
+  return rows
+}
+
+export function reportFilename(report: Pick<ReportRecord, "id" | "periodStart">): string {
+  return `sales-report-${new Date(report.periodStart).toISOString().slice(0, 7)}-${report.id.replace(/[^A-Za-z0-9_-]/g, "")}.csv`
+}

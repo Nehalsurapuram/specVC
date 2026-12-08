@@ -13,6 +13,8 @@ export const ORDER_CHANNELS = ["web", "mobile", "partner", "sales"] as const
 export const TRANSACTION_STATUSES = ["succeeded", "failed", "pending", "refunded"] as const
 export const TRANSACTION_TYPES = ["payment", "refund"] as const
 export const PAYMENT_METHODS = ["card", "bank_transfer", "wallet"] as const
+/** The product catalog's categories (lib/db/seed-data.ts CATALOG). */
+export const PRODUCT_CATEGORIES = ["Accessories", "Displays", "Docking", "Furniture", "Meeting Rooms", "Networking", "Peripherals", "Power", "Printing", "Security", "Storage"] as const
 export const TICKET_STATUSES = ["open", "in_progress", "waiting", "resolved", "closed"] as const
 export const TICKET_PRIORITIES = ["low", "medium", "high", "urgent"] as const
 export const TASK_TYPES = ["restock", "follow_up", "investigation", "general"] as const
