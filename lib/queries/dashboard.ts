@@ -78,7 +78,8 @@ export const HEATMAP_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as
 export const HEATMAP_HOURS = ["6–8", "8–10", "10–12", "12–14", "14–16", "16–18", "18–20", "20–22"] as const
 
 export async function dashboardData(db: Database, range: OverviewRange, now: Date, scopeUserId: string | null, options: { runsSince?: Date | null } = {}): Promise<DashboardData> {
-  const runsSince = options.runsSince && options.runsSince.getTime() <= now.getTime() ? options.runsSince : null
+  // A start time ahead of the server's clock (browser clock skew) counts from now.
+  const runsSince = options.runsSince ? new Date(Math.min(options.runsSince.getTime(), now.getTime())) : null
   const today = startOfUtcDay(now)
   const thisMonth = monthStart(now)
   const lastMonth = monthStart(now, -1)

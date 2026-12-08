@@ -361,16 +361,21 @@ describe("P6. dashboard and metrics", () => {
     expect(presenting.workflows.runs).toBe(0)
     expect(presenting.recent).toEqual([])
     expect(presenting.runsSince).toBe(since.toISOString())
+    // A start time ahead of the server clock (browser clock skew) still hides earlier runs.
+    const skewed = await dashboardData(handle.db, "30d", new Date(), null, { runsSince: new Date(Date.now() + 5_000) })
+    expect(skewed.workflows.runs).toBe(0)
+    expect(skewed.recent).toEqual([])
     // Nothing was deleted: history and the audit trail are unchanged.
     expect((await listWorkflows(handle.db, { page: 1, pageSize: 1, filters: {}, sort: [] } as never, null)).total).toBeGreaterThan(0)
     const auditAfter = await handle.db.select({ n: sql<number>`count(*)::int` }).from(t.auditLogs)
     expect(auditAfter[0].n).toBeGreaterThanOrEqual(auditBefore[0].n)
   })
 
-  it("accepts only a well-formed past start time for presentation mode", () => {
+  it("accepts a well-formed start time for presentation mode, clamping one ahead of the server clock", () => {
     const now = new Date("2026-12-08T12:00:00.000Z")
     expect(parsePresentationSince("2026-12-08T11:00:00.000Z", now)?.toISOString()).toBe("2026-12-08T11:00:00.000Z")
-    expect(parsePresentationSince("2026-12-09T11:00:00.000Z", now)).toBeNull()
+    // A browser clock ahead of the server's: counted from the server's now, not ignored.
+    expect(parsePresentationSince("2026-12-08T12:00:02.000Z", now)?.toISOString()).toBe(now.toISOString())
     expect(parsePresentationSince("yesterday", now)).toBeNull()
     expect(parsePresentationSince(undefined, now)).toBeNull()
   })
