@@ -248,6 +248,19 @@ describe("8. start fresh", () => {
     expect(state).toMatchObject({ workflow: null, status: null, phase: "idle", live: {}, feed: [], message: null, checks: null, lastRequest: null, applied: [] })
   })
 
+  it("is not undone by a load that was still in flight when the user started fresh", async () => {
+    const created = await plan("Show pending orders")
+    await run(created.id)
+    const detail = await view(created.id)
+    let release: () => void = () => {}
+    http.getJson.mockImplementation(() => new Promise((resolve) => (release = () => resolve({ workflow: detail }))))
+    const loading = useRunStore.getState().load(created.id)
+    useRunStore.getState().reset()
+    release()
+    await loading
+    expect(useRunStore.getState()).toMatchObject({ workflow: null, status: null, message: null, error: null })
+  })
+
   it("is wired to reset the store and drop the run from the address", () => {
     const studio = readFileSync("features/intent/intent-studio.tsx", "utf8")
     const button = studio.slice(studio.indexOf("setDetachedFrom(context.id)"), studio.indexOf("Start fresh"))

@@ -75,6 +75,8 @@ interface RunState {
 }
 
 let controller: AbortController | null = null
+/** Bumped by reset(): a load that started before a reset must not bring the cleared run back. */
+let generation = 0
 
 /** How long the browser waits for interpretation and planning before showing a retry. */
 const INTERPRET_TIMEOUT_MS = 55_000
@@ -134,6 +136,7 @@ export const useRunStore = create<RunState>((set, get) => ({
   setDockOpen: (dockOpen) => set({ dockOpen }),
 
   reset: () => {
+    generation++
     controller?.abort()
     controller = null
     set({ phase: "idle", workflow: null, status: null, live: {}, feed: [], confirmation: null, message: null, error: null, lastRequest: null, applied: [], busy: false, checks: null })
@@ -181,8 +184,10 @@ export const useRunStore = create<RunState>((set, get) => ({
   },
 
   async load(id) {
+    const started = generation
     try {
       const { workflow } = await getJson<{ workflow: WorkflowView }>(`/api/workflows/${id}`)
+      if (started !== generation) return
       const pending = workflow.confirmations.find((entry) => entry.status === "pending")
       const step = pending ? workflow.steps.find((entry) => entry.id === pending.stepId) : undefined
       const streaming = get().phase === "streaming"
@@ -201,7 +206,7 @@ export const useRunStore = create<RunState>((set, get) => ({
             : null,
       })
     } catch (error) {
-      set({ error: message(error) })
+      if (started === generation) set({ error: message(error) })
     }
   },
 
